@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>竖式做题页 · 卷面标准</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; gap: 14px; padding: 14px;
+    background: #e8eaef; color: #1a1a1a;
+    font-family: "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif;
+  }
+  /* ---------- 左：试卷纸 ---------- */
+  #sheetwrap { flex: 1 1 auto; min-width: 0; overflow: auto; }
+  #sheet {
+    background: #fff; border: 1px solid #c9ccd4; border-radius: 4px;
+    box-shadow: 0 2px 10px rgba(20,30,60,.10);
+    padding: 22px 26px 30px; min-height: calc(100vh - 28px);
+    font-family: "Liberation Serif", "Times New Roman", "DejaVu Serif", "Nimbus Roman", "Songti SC", serif;
+  }
+  #sheet h1 { font-size: 17px; margin: 0 0 4px; letter-spacing: 1px; }
+  #sheet .sub { font-size: 12.5px; color: #666; margin: 0 0 18px; line-height: 1.6; }
+  /* 横式字号要和竖式格子里的字一样大：卷面上「0.85 × 0.32 =」和后面那个要填的空格是同一套字，
+     原来 19px 会让孩子自己写的得数比题还大一圈，看着不像一张卷子里出来的。 */
+  .qline { font-size: 25px; margin: 0 0 16px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .qline .no { font-size: 15px; color: #555; }
+  .qline .req { font-size: 12px; color: #888; border: 1px solid #ddd; border-radius: 3px; padding: 1px 5px; margin-left: 6px; font-family: "Noto Sans CJK SC", sans-serif; }
+  #grid { display: grid; gap: 0; position: relative; margin-left: 6px; }
+  .cell {
+    height: 40px; display: flex; align-items: center; justify-content: center;
+    font-size: 25px; line-height: 1; position: relative; user-select: none;
+  }
+  .cell.blank {
+    width: 32px; margin: 0 auto; border: 1px dashed #b6c2d6; border-radius: 3px;
+    background: #f7fafe; cursor: pointer;
+  }
+  .cell.blank.cur { border-color: #2563eb; background: #eaf2ff; box-shadow: 0 0 0 2px rgba(37,99,235,.18); }
+  .cell.blank.done { border-color: transparent; background: transparent; }
+  .cell.blank.shake, .cell.dcur.shake { animation: sh .3s; border-color: #dc2626; background: #fee2e2; }
+  @keyframes sh { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  .cell.auto { color: #2563eb; }
+  /* 小数点写在数字脚下，不是腰上：用「.」这个字，并让它的行高和格子一样高，
+     基线就自动和这一行的数字对齐（原来用「·」是中间点，天生卡在数字中间）。 */
+  .cell .dotmark { position: absolute; left: -13px; top: 0; height: 40px; line-height: 40px;
+    font-size: 25px; color: #111; }
+  /* 空格那个点和印好的点要落在同一个 x：卷面上「商的小数点和被除数的小数点对齐」
+     是上下对齐看的，差几像素就明显歪了（点宽约 8px，格子间距 34px）。
+     黑色空格是 32px 宽、左右各内缩 1px，再加 1px 虚线边框，所以它上面的点要比
+     印好的格子再往左挪 2px，才和上下行的点在同一条竖线上。 */
+  .cell.blank .dotmark { left: -15px; }
+  /* 移点后的「新点」用橙色，和进位/退位标记同一个意思（系统替你标的）。
+     默认挂在那一位的左边；被除数右移之后成了整数时，点在最后一位的右边。 */
+  .dotmark.newdot { color: #b45309; }
+  .cell .dotmark.newdot.dotend { left: auto; right: -13px; }
+  .cell.blank .dotmark.newdot.dotend { left: auto; right: -15px; }
+  .dvdot { display: inline-block; color: #b45309; font-size: 25px; margin-left: 1px; }
+  .cell .dotblank {
+    position: absolute; left: -19px; top: 0; width: 16px; height: 40px;
+    border: 1px dashed #b6c2d6; border-radius: 3px; background: #f7fafe; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 25px; line-height: 40px; color: #9aa7bd;
+  }
+  .cell .dotblank.dcur { border-color: #2563eb; background: #eaf2ff; box-shadow: 0 0 0 2px rgba(37,99,235,.18); }
+  .cell .dotblank.done { border: 0; background: transparent; color: #111; box-shadow: none;
+    width: 8px; left: -15px; }
+  /* 划末尾的 0 是孩子自己的动作，用他自己那一支笔的颜色；红色只留给「答错了」的抖动，
+     卷面上出现红斜线会像是老师批改过的。 */
+  .cell.struck::after {
+    content: ''; position: absolute; left: 12%; right: 12%; top: 50%;
+    border-top: 2px solid #111; transform: rotate(-24deg);
+  }
+  /* 卷面写法：进位只写一个**小小的数字**（人教三上课本原话「写一个小小的（1）」
+     「进位的数字要写得略小一点」），不写「进」这个汉字；退位在那一位数字头上
+     **点一个小圆点**（退位点），不写「被借 1」。原来的「进 1」「●」是讲解用的字，
+     真卷面上不会出现。字号 13px ≈ 正文 25px 的一半；字体跟 #sheet 走同一套衬线，
+     像同一支笔写的。 */
+  .mark {
+    font-size: 13px; color: #b45309; pointer-events: none;
+    height: 100%; display: flex; align-items: flex-start; justify-content: center;
+    line-height: 1.1; font-variant-numeric: tabular-nums;
+  }
+  /* 进位/退位的标记要正对着它管的那一位数字（居中），并抬到两行数字中间的空隙里，
+     不压在下排数字的头上；原来靠边放，看着像夹在两个数字中间，孩子分不清进哪一位。 */
+  .mark.carry { padding-right: 0; padding-top: 1px; transform: translateY(-6px); }
+  /* 退位点用「•」这个字符而不是「●」：后者的字身框自带一大圈空白，点和数字的
+     距离压不住；「•」的墨迹约 4px，正好是卷面上那一个小圆点的大小，而且能量出来。 */
+  .mark.borrow { padding-left: 0; padding-top: 2px; font-size: 11px; transform: translateY(-5px); }
+  .bar { border-bottom: 2px solid #222; height: 0; align-self: end; }
+  .bar.top { border-bottom: 0; border-top: 2px solid #222; align-self: start; }
+  .hookline { border-left: 2px solid #222; justify-self: start; align-self: stretch; width: 0; }
+  .op { justify-content: flex-end; font-size: 22px; padding-right: 6px; }
+  .slashdot { position: relative; display: inline-block; }
+  .slashdot::after { content: ''; position: absolute; left: -3px; right: -3px; top: 14px; border-top: 1.5px solid #b45309; transform: rotate(-30deg); }
+  .cell .dotmark.slashdot::after { top: 24px; }
+  .note { font-size: 12.5px; color: #3f5470; margin-top: 18px; line-height: 1.7; font-family: "Noto Sans CJK SC", sans-serif; border-left: 3px solid #dbeafe; padding-left: 9px; }
+  .done-banner {
+    margin-top: 16px; padding: 10px 14px; border-radius: 4px; font-size: 15px;
+    background: #ecfdf5; border: 1px solid #6ee7b7; color: #047857;
+    font-family: "Noto Sans CJK SC", sans-serif; display: none;
+  }
+  .done-banner.show { display: block; }
+  /* ---------- 右：操作台 ---------- */
+  #panel { width: 326px; flex: 0 0 326px; display: flex; flex-direction: column; gap: 10px; }
+  .card { background: #fff; border: 1px solid #c9ccd4; border-radius: 6px; padding: 10px 12px; }
+  #units { display: flex; flex-wrap: wrap; gap: 6px; }
+  #units button { font-size: 12.5px; padding: 6px 8px; border-radius: 4px; border: 1px solid #c9ccd4; background: #f4f5f8; cursor: pointer; }
+  #units button.sel { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  #hint { font-size: 14px; min-height: 76px; line-height: 1.55; }
+  #hint b { color: #1d4ed8; }
+  #hint .warn { color: #b45309; }
+  #hint .tag { font-size: 12px; color: #888; margin-bottom: 5px; }
+  #keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #keypad button { height: 46px; font-size: 20px; font-weight: 700; border: 1px solid #c9ccd4; border-radius: 6px; background: #f4f5f8; cursor: pointer; }
+  #keypad button:active { transform: scale(.94); background: #dbeafe; }
+  #keypad button.fn { font-size: 16px; background: #eef0f4; }
+  #stat { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; color: #444; }
+  #stat span { background: #f4f5f8; border: 1px solid #dde0e7; border-radius: 4px; padding: 3px 7px; }
+  .rowbtns { display: flex; gap: 6px; margin-top: 10px; }
+  .rowbtns button { flex: 1; font-size: 13px; padding: 8px; border-radius: 5px; border: 1px solid #c9ccd4; background: #fff; cursor: pointer; }
+  #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #1f2937; color: #fff;
+    padding: 9px 16px; border-radius: 6px; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 9; }
+  #toast.show { opacity: 1; }
+</style>
+
+<link rel="stylesheet" href="css/site-tokens.css?v=2">
+</head>
+<body class="site-paper">
+  <div id="sheetwrap">
+    <div id="sheet">
+      <h1>竖式计算 · 五年级上册（按卷面标准）</h1>
+      <p class="sub">用竖式计算下面各题，算完把得数补写在横式上。<br>
+      黑字是卷子印好的，虚线格全部由你自己写；<span style="color:#2563eb">蓝色</span>的数是系统替你写的（除法落下来的一位、末尾添的 0），<span style="color:#b45309">橙色</span>是系统替你标的：<span style="color:#b45309">小小的数字</span>是要进上去的数，<span style="color:#b45309">数字头上的小圆点</span>表示这一位退走了 1，橙斜线划掉旧小数点、橙色的点是移动后的新小数点。</p>
+      <div class="qline" id="qline"></div>
+      <div id="grid"></div>
+      <div class="note" id="note"></div>
+      <div class="done-banner" id="banner"></div>
+    </div>
+  </div>
+
+  <div id="panel">
+    <div class="card"><div id="units"></div></div>
+    <div class="card"><div id="hint">…</div></div>
+    <div class="card"><div id="keypad"></div></div>
+    <div class="card">
+      <div id="stat"></div>
+      <div class="rowbtns">
+        <button id="btn-new">🔄 换一题</button>
+        <button id="btn-check">📖 看整题写法</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast"></div>
+
+<script>
+/* =========================================================================
+ * 竖式做题页 —— 排版照试卷/课本，不含游戏界面
+ *
+ * 卷面标准（2026-11-25 与人教五上课件、作业书写要求逐条核对）：
+ *  乘法：末位对齐（不是小数点对齐）→ 按整数乘逐位写部分积 → 部分积相加得积
+ *        → 看因数共几位小数、从积的右边起数出几位点小数点
+ *        → 位数不够在前面用 0 补足 → 先点小数点，再用斜线划掉末尾的 0
+ *  除法：厂字框内逐层写「商 → 商×除数的积 → 横线 → 余数 → 落下下一位」；
+ *        除数是小数：划掉旧小数点、右移成整数，被除数同移，位数不够添 0；
+ *        商的小数点对准（移动后的）被除数；哪一位不够除商 0 占位
+ *  加减：小数点对齐（相同数位对齐），小数位数不够在末尾补 0；前导位卷面留白
+ *  横式：竖式算完必须把得数补写回横式等号后面
+ *
+ * 孩子动手：竖式里每一位数字、小数点、划末尾 0、添 0、横式得数
+ * 系统代标：进位小 1、退位点、横线、落下来的那一位、移点的斜线与新点
+ * ========================================================================= */
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[ri(0, a.length - 1)];
+
+/* ---------- 数字工具 ---------- */
+function decStr(v, d) {                     // scaled 整数 + 小数位 → 显示串
+  let s = String(v);
+  if (d <= 0) return s;
+  if (s.length <= d) s = '0'.repeat(d - s.length + 1) + s;
+  return s.slice(0, s.length - d) + '.' + s.slice(s.length - d);
+}
+function digitsOf(s) { return s.split('').filter(c => c !== '.'); }
+function fracOf(s) { return s.indexOf('.') < 0 ? 0 : s.length - s.indexOf('.') - 1; }
+function simplify(s) {                       // 划掉小数末尾的 0 后的写法
+  if (s.indexOf('.') < 0) return s;
+  let end = s.length;
+  while (end > 0 && s[end - 1] === '0') end--;
+  if (end > 0 && s[end - 1] === '.') end--;
+  return s.slice(0, end);
+}
+function mulCols(A, b) {                     // 多位数×一位数，cols[0] = 个位
+  const s = String(A), cols = []; let carry = 0;
+  for (let i = 0; i < s.length; i++) {
+    const da = Number(s[s.length - 1 - i]);
+    const p = da * b + carry;
+    cols.push({ top: da, expected: p % 10, carryOut: Math.floor(p / 10), full: p });
+    carry = Math.floor(p / 10);
+  }
+  if (carry) cols.push({ top: null, expected: carry, carryOut: 0, full: carry });
+  return cols;
+}
+function addSubCols(A, B, sign) {            // 末位对齐加减，cols[0] = 个位
+  const sa = String(A), sb = String(B), cols = [];
+  const width = Math.max(sa.length, sb.length);
+  for (let i = 0; i < width; i++) {
+    const da = i < sa.length ? Number(sa[sa.length - 1 - i]) : null;
+    const db = i < sb.length ? Number(sb[sb.length - 1 - i]) : null;
+    if (sign === '+') {
+      const prev = i > 0 ? cols[i - 1].carryOut : 0;
+      const v = (da || 0) + (db || 0) + prev;
+      cols.push({ top: da, bottom: db, expected: v % 10, carryOut: Math.floor(v / 10), borrow: 0, full: v });
+    } else {
+      const prev = i > 0 ? cols[i - 1].borrow : 0;
+      let v = (da || 0) - (db || 0) - prev, need = 0;
+      if (v < 0) { v += 10; need = 1; }
+      cols.push({ top: da, bottom: db, expected: v, carryOut: 0, borrow: need, full: (da || 0) - (db || 0) - prev });
+    }
+  }
+  if (sign === '+' && cols.length && cols[cols.length - 1].carryOut) {
+    const c = cols[cols.length - 1].carryOut;
+    cols.push({ top: null, bottom: null, expected: c, carryOut: 0, borrow: 0, full: c });
+  }
+  return cols;
+}
+function sumRows(rows) {                     // rows: {右起索引: 数字} → 逐列相加
+  let width = 0;
+  rows.forEach(r => Object.keys(r).forEach(k => { width = Math.max(width, Number(k) + 1); }));
+  const cols = []; let carry = 0;
+  for (let i = 0; i < width; i++) {
+    let v = carry; const parts = [];
+    rows.forEach(r => { if (r[i] != null) { v += r[i]; parts.push(r[i]); } });
+    cols.push({ expected: v % 10, carryOut: Math.floor(v / 10), full: v, parts: parts });
+    carry = Math.floor(v / 10);
+  }
+  if (carry) cols.push({ expected: carry, carryOut: 0, full: carry, parts: [] });
+  return cols;
+}
+function longDiv(digitsStr, dA, D) {         // 逐层：{cur, d, prod, rem, col, pad}
+  const digits = String(digitsStr).split('').map(Number);
+  const n = digits.length, dotAfter = n - dA, lines = [];
+  let rem = 0, started = false;
+  for (let i = 0; i < n; i++) {
+    const cur = rem * 10 + digits[i];
+    if (!started && cur < D && i !== dotAfter - 1) { rem = cur; continue; }
+    started = true;
+    const d = Math.floor(cur / D), prod = d * D;
+    rem = cur - prod;
+    lines.push({ cur, d, prod, rem, col: i });
+  }
+  if (!started) { const cur = digits[0]; lines.push({ cur, d: 0, prod: 0, rem: cur, col: 0 }); }
+  let pads = 0;
+  while (rem > 0 && pads < 4) {
+    const cur = rem * 10, d = Math.floor(cur / D), prod = d * D;
+    rem = cur - prod;
+    lines.push({ cur, d, prod, rem, col: n + pads, pad: true });
+    pads++;
+  }
+  return { digits, n, dotAfter, lines, pads };
+}
+
+/* ---------- 网格模型：rows[r].cells[c]，c 左起 ---------- */
+function mkSheet(W) { return { W: W, rows: [], blanks: [], marks: [] }; }
+function addRow(sh) { sh.rows.push({ cells: new Array(sh.W).fill(null) }); return sh.rows.length - 1; }
+function colR(sh, rightIdx) { return sh.W - 1 - rightIdx; }        // 右起第几位 → 左起列
+function put(sh, r, c, cell) { if (c >= 0 && c < sh.W) sh.rows[r].cells[c] = cell; }
+function get(sh, r, c) { return c >= 0 && c < sh.W ? sh.rows[r].cells[c] : null; }
+/* 空格：kind = digit | dot | strike | hres；slot = 挂在格子的哪个部位 */
+function blank(sh, r, c, kind, expect, hint, slot) {
+  const bi = sh.blanks.length;
+  sh.blanks.push({ bi, r, c, kind, expect, hint });
+  if (slot !== 'none') {
+    const main = !slot || slot === 'bi';                 // 数字槽：调用方通常不传 slot
+    let cell = get(sh, r, c);
+    if (!cell) { cell = { t: 'blank' }; put(sh, r, c, cell); }
+    if (main && cell.t === 'empty') cell.t = 'blank';    // 预留的空白格 → 升级成可写格，否则卷面上没这个框
+    cell[main ? 'bi' : slot] = bi;
+    if (slot === 'sbi') cell.strike = true;
+    if (slot === 'dbi') cell.dotblank = true;
+  }
+  return bi;
+}
+function mark(sh, r, c, text, cls, after) { sh.marks.push({ r, c, text, cls, after }); }
+
+/* =========================================================================
+ * 出题
+ * ========================================================================= */
+function buildMulPaper(mode) {
+  let dA, A, dB, B, unit;
+  if (mode === 'decInt') { dA = pick([1, 2]); A = ri(11, dA === 1 ? 99 : 999); B = ri(2, 9); dB = 0; unit = '小数乘整数'; }
+  else if (mode === 'decDec') {
+    dA = pick([1, 2]); A = ri(11, 99);
+    if (Math.random() < 0.45) { dB = 2; B = pick([11, 12, 15, 25, 35, 45, 24, 32]); } else { dB = 1; B = ri(2, 9); }
+    unit = '小数乘小数';
+  } else { dA = 0; A = ri(23, 98); dB = 0; B = ri(12, 45); unit = '整数乘法（复习）'; }
+  /* 真卷上不会印「5.00×6」这种末尾带 0 的因数（那是化简前的样子，不是题面）：重出一题 */
+  if ((dA > 0 && A % 10 === 0) || (dB > 0 && B % 10 === 0)) return buildMulPaper(mode);
+  const k = dA + dB, prod = A * B;
+  const aStr = decStr(A, dA), bStr = decStr(B, dB);
+  const resStr = decStr(prod, k), resDigits = digitsOf(resStr);
+  const bDig = String(B).split('').map(Number).reverse();          // 乘数右起
+  const ppCols = bDig.map(b => mulCols(A, b));
+  let width = resDigits.length;
+  ppCols.forEach((cols, j) => { width = Math.max(width, j + cols.length); });
+  width = Math.max(width, k + 1);
+  if (width > 8) return buildMulPaper(mode);
+  const sh = mkSheet(width + 1), W = sh.W;
+  const rTop = addRow(sh), rBot = addRow(sh), rBar = addRow(sh);
+  const drawOperand = (r, str) => {
+    const dg = digitsOf(str), fr = fracOf(str);
+    dg.forEach((ch, i) => put(sh, r, colR(sh, dg.length - 1 - i), { t: 'given', ch: ch }));
+    if (fr > 0) { const cell = get(sh, r, colR(sh, fr - 1)); if (cell) cell.dot = true; }
+  };
+  drawOperand(rTop, aStr); drawOperand(rBot, bStr);
+  put(sh, rBot, 0, { t: 'op', ch: '×' });
+  sh.rows[rBar].bar = { from: 1, to: W };
+  const multi = bDig.length > 1;
+  let rLast = rBar;
+  if (multi) {                                                     // 部分积：卷面要写几行
+    ppCols.forEach((cols, j) => {
+      const r = addRow(sh);
+      cols.forEach((col, i) => {
+        const bi = blank(sh, r, colR(sh, j + i), 'digit', col.expected,
+          `用乘数这一位的 <b>${bDig[j]}</b> 去乘：${col.top == null ? '进上来的数直接写在这一格' : `${col.top}×${bDig[j]}${i > 0 && cols[i - 1].carryOut ? '，再加上进上来的数' : ''} —— 写个位`}`);
+        if (col.carryOut) mark(sh, r, colR(sh, j + i + 1), String(col.carryOut), 'carry', bi);
+      });
+      rLast = r;
+    });
+    const rBar2 = addRow(sh); sh.rows[rBar2].bar = { from: 1, to: W }; rLast = rBar2;
+  }
+  const rRes = addRow(sh);
+  const resCols = multi ? sumRows(ppCols.map((cols, j) => {
+    const m = {}; cols.forEach((c, i) => { m[j + i] = c.expected; }); return m;
+  })) : ppCols[0];
+  for (let i = 0; i < resDigits.length; i++) {
+    const ch = Number(resDigits[resDigits.length - 1 - i]);
+    const col = resCols[i] || { expected: ch, carryOut: 0, full: ch, parts: [] };
+    const hint = multi
+      ? `把部分积在这一列加起来${col.parts.length > 1 ? '（' + col.parts.join('＋') + '）' : ''}${i > 0 && resCols[i - 1] && resCols[i - 1].carryOut ? '，别忘了进上来的数' : ''}`
+      : (col.top == null ? '进上来的数写在这一格' : `${col.top}×${bDig[0]}${i > 0 && resCols[i - 1] && resCols[i - 1].carryOut ? '，再加上进上来的数' : ''} —— 写个位`);
+    const bi = blank(sh, rRes, colR(sh, i), 'digit', ch, hint);
+    /* 进位数标在**横线上方**、前一位数字的头上（课本图就是这个位置），不是标在得数那一行里 */
+    if (col.carryOut && !multi) mark(sh, rTop, colR(sh, i + 1), String(col.carryOut), 'carry', bi);   // 两行部分积相加时卷面不再标进位
+  }
+  if (k > 0) {
+    blank(sh, rRes, colR(sh, k - 1), 'dot', k,
+      `因数里一共有 <b>${k}</b> 位小数 → 从积的右边起数 ${k} 位，在这儿点小数点（按「.」，或点这一格）`, 'dbi');
+  }
+  /* 末尾 0：先点了小数点才许划 */
+  const fracStart = resDigits.length - k;
+  let tz = 0;
+  for (let i = resDigits.length - 1; i >= fracStart && resDigits[i] === '0'; i--) tz++;
+  if (k > 0) for (let t = 0; t < tz; t++) {
+    blank(sh, rRes, colR(sh, t), 'strike', 0, '化简：小数末尾的 0 —— <b>点一下这一格</b>把它划掉', 'sbi');
+  }
+  return {
+    layout: 'mul', unit, sh, expr: `${aStr} × ${bStr}`, result: simplify(resStr),
+    note: (k > 0
+      ? `因数里共有 <b>${k}</b> 位小数，积就从右边起数 ${k} 位点小数点；位数不够时在前面用 0 补足；末尾有 0 要<b>先点小数点再划</b>（顺序反了位数就错了）。`
+      : '整数乘法：末位对齐，从个位乘起；哪一位乘得的积满几十就向前一位进几（要进上去的数，已用小小的数字标在前一位的头上）。')
+      + (multi ? '乘数有两位，卷上要写两行部分积：末位与个位对齐，第二行从十位起，最后把两行加起来。' : ''),
+  };
+}
+
+function buildASPaper() {
+  const sign = pick(['+', '−']);
+  const dA = pick([1, 2]);
+  const dB = pick(dA === 1 ? [1, 0] : [2, 1, 0]);
+  const scale = Math.max(dA, dB);
+  /* 卷面写法用各自的原始小数位数；算术统一按 scale 位小数的 scaled 整数 */
+  let aStr = decStr(ri(12, dA === 1 ? 499 : 4999), dA);
+  let bStr = decStr(ri(11, dB === 0 ? 99 : (dB === 1 ? 499 : 4999)), dB);
+  let ai = Number(digitsOf(aStr).join('')) * Math.pow(10, scale - dA);
+  let bb = Number(digitsOf(bStr).join('')) * Math.pow(10, scale - dB);
+  let ad = dA, bd = dB;
+  /* 同上：卷面上印的是 3.5，不是 3.50 */
+  if ((dA > 0 && aStr.endsWith('0')) || (dB > 0 && bStr.endsWith('0'))) return buildASPaper();
+  if (sign === '−' && bb > ai) { let t = aStr; aStr = bStr; bStr = t; t = ai; ai = bb; bb = t; t = ad; ad = bd; bd = t; }
+  const res = sign === '+' ? ai + bb : ai - bb;
+  if (String(res).length + scale > 7) return buildASPaper();
+  const cols = addSubCols(ai, bb, sign);
+  const resStr = decStr(res, scale), resDigits = digitsOf(resStr);
+  const width = Math.max(cols.length, resDigits.length, scale + 1);
+  const sh = mkSheet(width + 1), W = sh.W;
+  const rTop = addRow(sh), rBot = addRow(sh), rBar = addRow(sh), rRes = addRow(sh);
+  /* 小数点对齐 = 相同数位对齐：两行的“右起第 scale 位”都在小数点左边 */
+  const drawOperand = (r, str, d) => {
+    const dg = digitsOf(str), off = scale - d;                 // 补的 0 占右起 0..off-1
+    dg.forEach((ch, i) => put(sh, r, colR(sh, dg.length - 1 - i + off), { t: 'given', ch: ch }));
+    for (let i = 0; i < off; i++) {
+      blank(sh, r, colR(sh, i), 'digit', 0, '这一位没有数字 —— 补 <b>0</b> 占位，小数位数才一样多');
+    }
+    const cell = get(sh, r, colR(sh, scale - 1)); if (cell) cell.dot = true;
+  };
+  drawOperand(rTop, aStr, ad);
+  drawOperand(rBot, bStr, bd);
+  put(sh, rBot, 0, { t: 'op', ch: sign });
+  sh.rows[rBar].bar = { from: 1, to: W };
+  const resLen = resDigits.length;
+  for (let i = 0; i < resLen; i++) {
+    const ch = Number(resDigits[resLen - 1 - i]);
+    const col = cols[i] || { expected: ch, carryOut: 0, borrow: 0, top: 0, bottom: 0, full: ch };
+    const hint = sign === '+'
+      ? `${col.top == null ? 0 : col.top}＋${col.bottom == null ? 0 : col.bottom}${i > 0 && cols[i - 1].carryOut ? '，再加进上来的数' : ''} —— 写个位`
+      : `${col.top == null ? 0 : col.top}－${col.bottom == null ? 0 : col.bottom}${i > 0 && cols[i - 1].borrow ? '（这一位头上有小圆点，说明已退走 1）' : ''}${col.borrow ? '：不够减，从前一位退 1 当 10' : ''}`;
+    const bi = blank(sh, rRes, colR(sh, i), 'digit', ch, hint);
+    if (col.carryOut) mark(sh, rTop, colR(sh, i + 1), String(col.carryOut), 'carry', bi);   /* 小小的进位数标在横线上方、前一位数字头上 */
+    if (col.borrow) mark(sh, rTop, colR(sh, i + 1), '•', 'borrow', bi);                       /* 退位点：那一位数字头上一个小圆点，不写字 */
+  }
+  blank(sh, rRes, colR(sh, scale - 1), 'dot', scale, '小数点对齐 → 得数的小数点也点在同一列（按「.」，或点这一格）', 'dbi');
+  const fracStart = resDigits.length - scale;
+  let tz = 0;
+  for (let i = resDigits.length - 1; i >= fracStart && resDigits[i] === '0'; i--) tz++;
+  for (let t = 0; t < tz; t++) blank(sh, rRes, colR(sh, t), 'strike', 0, '得数末尾的 0：<b>点一下</b>划掉', 'sbi');
+  return {
+    layout: 'as', unit: '小数加减', sh, expr: `${aStr} ${sign} ${bStr}`, result: simplify(resStr),
+    note: '小数点对齐（也就是相同数位对齐）；小数位数不够时在末尾补 0 再算；得数末尾有 0 要划掉化简。',
+  };
+}
+
+function buildDivPaper(mode) {
+  let D, dD, Q, dQ;
+  if (mode === 'divInt') {
+    D = ri(2, 9); dD = 0; dQ = pick([1, 1, 2]);
+    /* 约三成出「整数部分不够商 1」的题（5.6÷7＝0.8）：期末常考，卷面上个位要先商 0 占位 */
+    Q = dQ === 1 ? (Math.random() < 0.3 ? ri(2, 9) : ri(15, 99)) : ri(105, 999);
+  }
+  else if (mode === 'divDec') {
+    dD = pick([1, 2]); D = dD === 1 ? ri(2, 9) : ri(11, 45);
+    if (String(D).endsWith('0')) return buildDivPaper(mode);
+    /* 约三分之一让商带小数（4.2÷1.2＝3.5）：这样「四对」那一步——商的小数点对准
+       移动后的新点——才真的会考到，不然这个单元永远出整数商。 */
+    Q = ri(3, 45); dQ = pick([0, 0, 1]);
+  } else { D = ri(11, 45); dD = 0; Q = ri(12, 45); dQ = 0; }
+  const A0 = D * Q;
+  const disp = simplify(decStr(A0, dD + dQ));
+  const baseStr = digitsOf(disp).join('');
+  const dispDec = fracOf(disp);
+  const extra = Math.max(0, dD - dispDec);
+  const gridDec = Math.max(0, dispDec - dD);
+  if (baseStr.length + extra > 6) return buildDivPaper(mode);
+  const ld = longDiv(baseStr + '0'.repeat(extra), gridDec, D);
+  const total = baseStr.length + extra + ld.pads;
+  if (total > 7) return buildDivPaper(mode);
+  const sh = mkSheet(total), W = sh.W;
+  const rQ = addRow(sh), rDv = addRow(sh);
+  const digits = ld.digits.concat(new Array(ld.pads).fill(0));
+  digits.forEach((dg, i) => {
+    const isPad = i >= baseStr.length + extra;
+    const isExtra = i >= baseStr.length && i < baseStr.length + extra;
+    put(sh, rDv, i, isPad ? { t: 'empty' } : { t: isExtra ? 'auto' : 'given', ch: String(dg) });
+  });
+  const dotBefore = baseStr.length - dispDec, dotAfter = ld.dotAfter;
+  const qLast = ld.lines.reduce((m, l) => Math.max(m, l.col), -1);
+  const qFrac = Math.max(0, qLast - dotAfter + 1);   // 商里有几位小数
+  if (dispDec > 0) { const cell = get(sh, rDv, dotBefore); if (cell) cell.dot = true; }
+  /* 口诀「一划二移三补四对」的第二步：旧点划掉以后，**新点必须补点出来**——
+     只划不点是老师常批的卷面错误。被除数右移之后如果成了整数，
+     新点就写在最后一位的右边（卷面上是「224.」这个样子）。 */
+  if (dD > 0 && dotAfter !== dotBefore) {
+    const at = get(sh, rDv, dotAfter);
+    if (at) at.dotNew = true;
+    else {
+      let last = -1;
+      for (let i = Math.min(dotAfter, W) - 1; i >= 0; i--) { if (get(sh, rDv, i)) { last = i; break; } }
+      if (last >= 0) get(sh, rDv, last).dotEnd = true;
+    }
+  }
+  sh.rows[rDv].barTop = { from: 0, to: W };
+  sh.divisor = { str: decStr(D, dD), int: D, dD: dD };
+  let anchorRem = -1;                      // 最近一层的「余数行」：商 0 时把下一位直接落在它右边
+  ld.lines.forEach((l, i) => {
+    if (l.pad) {
+      blank(sh, rDv, l.col, 'digit', 0, '除到被除数末尾还有余数 —— <b>添 0</b> 继续除');
+    }
+    if (qFrac > 0 && l.col === dotAfter && !sh.qdot) {
+      sh.qdot = true;
+      const dotSay = dD > 0
+        ? '商的小数点要和<b>移动后</b>的被除数小数点对齐'
+        : gridDec > 0
+          ? '商的小数点要和被除数的小数点<b>上下对齐</b>'
+          : '被除数除到末尾还有余数，要<b>添 0</b> 继续除 —— 商先在这儿点小数点，添的 0 在十分位';
+      blank(sh, rQ, l.col, 'dot', qFrac, dotSay + '（按「.」或点这一格）', 'dbi');
+    }
+    const bq = blank(sh, rQ, l.col, 'digit', l.d,
+      `<b>${l.cur}</b> ÷ ${D} 商几？${l.pad ? '（添 0 之后继续除）' : ''}${l.d === 0 ? ' 这一位不够除 —— <b>商 0 占位</b>' : ''}`);
+    /* 这一位不够除、商 0 占位：课本卷面**不再写「0×除数」那一层**，直接把下一位落下来
+       和余数合成一个数继续除（5.6÷7、9.09÷3 都是这个样子）。添 0 那层不跳。 */
+    if (l.d === 0 && !l.pad && l.cur < D) {
+      const nx = ld.lines[i + 1];
+      if (nx && !nx.pad && nx.col === l.col + 1 && anchorRem >= 0) {
+        put(sh, anchorRem, nx.col, { t: 'auto', ch: String(digits[nx.col]), down: true });
+      }
+      return;
+    }
+    const rPr = addRow(sh);
+    const pStr = String(l.prod);
+    /* 按孩子卷面上的书写顺序：从最高位往右写，末位对齐正在除的那一列 */
+    for (let k = 0; k < pStr.length; k++) {
+      blank(sh, rPr, l.col - (pStr.length - 1) + k, 'digit', Number(pStr[k]),
+        pStr.length === 1
+          ? `刚商的那一位 × ${D} 的积，写在被除数下面（对齐正在除的这一列）`
+          : (k === 0 ? `${D} × ${l.d} = <b>${l.prod}</b>，从最高位开始写` : '接着写右边这一位，末位对齐上面正在除的那一列'));
+    }
+    const rBar = addRow(sh);
+    sh.rows[rBar].bar = { from: Math.max(0, l.col - pStr.length + 1), to: l.col + 1 };
+    const rRem = addRow(sh);
+    const rStr = String(l.rem);
+    for (let k = 0; k < rStr.length; k++) {
+      blank(sh, rRem, l.col - (rStr.length - 1) + k, 'digit', Number(rStr[k]),
+        rStr.length === 1
+          ? '这一列上面的数减掉积，差写在这儿' + (l.rem === 0 ? '（正好除尽，写 0）' : '')
+          : (k === 0 ? `减得的差是 <b>${l.rem}</b>，从最高位开始写` : '接着写右边这一位'));
+    }
+    const next = ld.lines[i + 1];
+    if (next && !next.pad && next.col === l.col + 1) {
+      put(sh, rRem, l.col + 1, { t: 'auto', ch: String(digits[next.col]), down: true });
+    }
+    anchorRem = rRem;
+  });
+  return {
+    layout: 'div', unit: mode === 'divInt' ? '除数是整数的小数除法' : mode === 'divDec' ? '一个数除以小数' : '整数除法（复习）',
+    sh, expr: `${disp} ÷ ${decStr(D, dD)}`, result: simplify(decStr(Q, dQ)), shift: dD,
+    note: dD > 0
+      ? `口诀「<b>一划二移三补四对</b>」：除数 ${decStr(D, dD)} 的小数点划掉（小于 1 的除数连前面那个 0 一起划），向右移 ${dD} 位变成 ${D}；被除数跟着移同样的位数 —— 位数不够先补 0（蓝色的 0），<b>移完还要在新位置再点一个点</b>（橙色的点），只划不点卷面是要扣的；商的小数点对准<b>移动后</b>的那个点。`
+      : '商要写在被除数的上面、对齐正在除的那一位；个位不够商 1，先在个位写 <b>0</b> 占位、点上小数点再继续除；哪一位不够除也商 0 占位；余数必须比除数小。',
+  };
+}
+
+const UNITS = [
+  { label: '小数乘整数', build: () => buildMulPaper('decInt') },
+  { label: '小数乘小数', build: () => buildMulPaper('decDec') },
+  { label: '小数加减', build: () => buildASPaper() },
+  { label: '除数是整数的小数除法', build: () => buildDivPaper('divInt') },
+  { label: '一个数除以小数', build: () => buildDivPaper('divDec') },
+  { label: '整数乘除（复习）', build: () => (Math.random() < 0.5 ? buildMulPaper('int') : buildDivPaper('int')) },
+];
+
+/* =========================================================================
+ * 状态 / 渲染 / 输入
+ * ========================================================================= */
+const S = { unit: UNITS[0], q: null, bi: 0, tries: 0, helps: 0, done: 0, t0: 0, no: 0 };
+const grid = document.getElementById('grid');
+const qline = document.getElementById('qline');
+const hintEl = document.getElementById('hint');
+const noteEl = document.getElementById('note');
+const banner = document.getElementById('banner');
+const statEl = document.getElementById('stat');
+const toastEl = document.getElementById('toast');
+
+function cellEl(bi) {
+  return document.querySelector(`#grid [data-bi="${bi}"], #grid [data-dbi="${bi}"], #grid [data-sbi="${bi}"], #qline [data-bi="${bi}"]`);
+}
+function setDv(el, val) {                            // 写数字只动 .dv，不碰同格的小数点/划线
+  const dv = el.querySelector('.dv');
+  if (dv) dv.textContent = val; else el.textContent = val;
+}
+function biOf(cell) {
+  /* 一格可能同时挂「数字格 + 小数点 + 划 0」三个槽：整格都是热区，认当前该做的那一步 */
+  const cand = [];
+  const nodes = [cell].concat(Array.prototype.slice.call(cell.querySelectorAll('[data-bi],[data-dbi],[data-sbi]')));
+  nodes.forEach(n => ['data-bi', 'data-dbi', 'data-sbi'].forEach(a => {
+    const v = n.getAttribute(a);
+    if (v !== null) cand.push(Number(v));
+  }));
+  if (cand.indexOf(S.bi) >= 0) return S.bi;
+  return cand.length ? Math.min.apply(null, cand) : -1;
+}
+
+function render() {
+  const q = S.q, sh = q.sh, W = sh.W;
+  grid.style.gridTemplateColumns = `78px repeat(${W}, 34px)`;
+  grid.innerHTML = '';
+  sh.rows.forEach((row, r) => {
+    if (row.bar || row.barTop) {
+      const sp = row.bar || row.barTop;
+      const b = document.createElement('div');
+      b.style.gridRow = r + 1;
+      b.style.gridColumn = (sp.from + 2) + ' / ' + (sp.to + 2);
+      b.className = 'bar' + (row.barTop ? ' top' : '');
+      grid.appendChild(b);
+      if (row.barTop) {                                  // 厂字框只画一根竖线，不在数字间加隔栏
+        const first = row.cells.findIndex((cc, i) => cc && cc.t !== 'op');
+        if (first >= 0) {
+          const hl = document.createElement('div');
+          hl.className = 'hookline';
+          hl.style.gridRow = r + 1; hl.style.gridColumn = first + 2;
+          grid.appendChild(hl);
+        }
+      }
+    }
+    row.cells.forEach((cell, c) => {
+      if (!cell) return;
+      if (cell.t === 'empty' && cell.bi == null && cell.sbi == null && cell.dbi == null) return;   // 纯留白
+      const d = document.createElement('div');
+      d.className = 'cell';
+      d.style.gridRow = r + 1; d.style.gridColumn = c + 2;
+      if (cell.t === 'given') d.textContent = cell.ch;
+      else if (cell.t === 'auto') { d.textContent = cell.ch; d.classList.add('auto'); }
+      else if (cell.t === 'op') { d.textContent = cell.ch; d.classList.add('op'); }
+      else if (cell.t === 'blank') {
+        d.classList.add('blank');
+        const dv = document.createElement('span'); dv.className = 'dv'; d.appendChild(dv);
+      }
+      /* 槽位挂在格子本身：不管这格是留白/已印数字/自动标，点它和定位都找得到（防「写了却没画」） */
+      if (cell.bi != null) d.setAttribute('data-bi', cell.bi);
+      if (cell.sbi != null) d.setAttribute('data-sbi', cell.sbi);
+      if (cell.dot) d.insertAdjacentHTML('afterbegin', `<span class="dotmark${q.shift && q.layout === 'div' ? ' slashdot' : ''}">.</span>`);
+      if (cell.dotNew) d.insertAdjacentHTML('afterbegin', '<span class="dotmark newdot">.</span>');
+      /* 移点移到了最后一位的右边（被除数右移后成了整数）：点挂在这一格的右侧 */
+      if (cell.dotEnd) d.insertAdjacentHTML('beforeend', '<span class="dotmark newdot dotend">.</span>');
+      if (cell.dotblank && cell.dbi != null) {
+        const db = document.createElement('span');
+        db.className = 'dotblank'; db.textContent = '.'; db.setAttribute('data-dbi', cell.dbi);
+        d.appendChild(db);
+      }
+      grid.appendChild(d);
+    });
+  });
+  if (q.layout === 'div') {
+    const ds = sh.divisor;
+    const dv = document.createElement('div');
+    dv.className = 'cell op'; dv.style.gridRow = 2; dv.style.gridColumn = 1;
+    dv.innerHTML = ds.dD > 0
+      ? (ds.str.indexOf('0.') === 0
+          /* 除数小于 1：那个「0」跟着旧小数点一起划掉（卷上是这么写的），不只划点 */
+          ? '<span class="slashdot">0.</span>' + ds.str.slice(2)
+          : ds.str.split('').map(ch => ch === '.' ? '<span class="slashdot">.</span>' : ch).join(''))
+        + '<span class="dvdot">.</span>'
+        + `<span style="font-size:11px;color:#2563eb;margin-left:3px">→${ds.int}</span>`
+      : ds.str;
+    grid.appendChild(dv);
+  }
+  qline.innerHTML = `<span class="no">${S.no}.</span><span>${q.expr} =</span>`
+    + `<span class="cell blank" data-bi="${q.hresBi}" id="hres"></span>`
+    + `<span class="req">得数补写在横式上</span>`;
+  noteEl.innerHTML = q.note;
+  banner.classList.remove('show');
+  updateHint(); updateStat();
+}
+
+function updateHint() {
+  const q = S.q, n = q.sh.blanks.length;
+  [...grid.querySelectorAll('.cur, .dcur'), ...qline.querySelectorAll('.cur')].forEach(e => e.classList.remove('cur', 'dcur'));
+  if (S.bi >= n) { hintEl.innerHTML = '<b>✓ 全写完了。</b>对照卷面：竖式每一层都齐了吗？横式的得数补写了吗？'; return; }
+  const b = q.sh.blanks[S.bi];
+  const tag = { digit: '填数字', dot: '点小数点', strike: '划掉 0', hres: '横式得数' }[b.kind];
+  hintEl.innerHTML = `<div class="tag">第 ${S.bi + 1} / ${n} 步 · ${tag}</div>${b.hint || ''}`;
+  const el = cellEl(S.bi);
+  if (el) el.classList.add(b.kind === 'dot' ? 'dcur' : 'cur');
+}
+
+function updateStat() {
+  const q = S.q, secs = Math.floor((performance.now() - S.t0) / 1000);
+  statEl.innerHTML = `<span>⏱ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span>`
+    + `<span>步 ${Math.min(S.bi + 1, q.sh.blanks.length)}/${q.sh.blanks.length}</span>`
+    + `<span>✋ 试错 ${S.tries}</span><span>💡 求助 ${S.helps}</span><span>✅ 已完成 ${S.done}</span>`;
+}
+function toast(t) {
+  toastEl.textContent = t; toastEl.classList.add('show');
+  clearTimeout(toastEl._h); toastEl._h = setTimeout(() => toastEl.classList.remove('show'), 1500);
+}
+function drawMark(m) {
+  if (m.shown) return;
+  m.shown = true;
+  const d = document.createElement('div');
+  d.className = 'mark ' + m.cls; d.textContent = m.text;
+  d.style.gridRow = m.r + 1; d.style.gridColumn = m.c + 2;
+  grid.appendChild(d);
+}
+function finish() {
+  S.done++;
+  banner.classList.add('show');
+  banner.innerHTML = `✓ 卷面合格：<b>${S.q.expr} = ${S.q.result}</b>` + (S.tries ? `（试错 ${S.tries} 次）` : '（一次没错）') + '　点「换一题」继续。';
+  toast('✓ 全对，和卷面一样');
+  updateHint(); updateStat();
+}
+
+/* ---------- 输入 ---------- */
+function type(d) {                                  // d = 数字 / '.' / 'strike' / 'back'
+  const q = S.q;
+  if (!q || S.bi >= q.sh.blanks.length) return;
+  const b = q.sh.blanks[S.bi];
+  if (b.kind === 'hres') return hresType(d);
+  const el = cellEl(S.bi);
+  let ok = b.kind === 'dot' ? d === '.' : b.kind === 'strike' ? (d === 'strike' || d === 0) : d === b.expect;
+  if (!ok) {
+    S.tries++;
+    if (el) { el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 320); }
+    toast(b.kind === 'dot' ? '这一步是点小数点：按「.」，或直接点这一格' : b.kind === 'strike' ? '这一步是划 0：点一下那一格' : '这一格再算算 —— 答错不扣分，练的就是这儿');
+    updateHint(); updateStat(); return;
+  }
+  if (b.kind === 'dot') { if (el) { el.classList.remove('dcur'); el.classList.add('done'); } }
+  else if (b.kind === 'strike') { if (el) { el.classList.add('struck'); } }
+  else { if (el) { setDv(el, String(b.expect)); el.classList.add('done'); } }
+  q.sh.marks.forEach(m => { if (m.after === S.bi) drawMark(m); });
+  S.bi++;
+  if (S.bi >= q.sh.blanks.length) finish(); else updateHint();
+  updateStat();
+}
+function hresType(d) {
+  const q = S.q, el = document.getElementById('hres');
+  if (d === 'back') { q.hval = (q.hval || '').slice(0, -1); el.textContent = q.hval; return; }
+  const ch = d === '.' ? '.' : String(d);
+  q.hval = (q.hval || '') + ch;
+  el.textContent = q.hval;
+  if (q.hval === q.result) { el.classList.add('done'); S.bi++; finish(); }
+  else if (q.result.indexOf(q.hval) !== 0) {
+    S.tries++; el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 320);
+    q.hval = ''; setTimeout(() => { el.textContent = ''; }, 450);
+    toast('横式的得数：先写准确值，末尾的 0 已经划掉了'); updateStat();
+  }
+}
+function undo() {
+  const q = S.q;
+  if (!q) return;
+  banner.classList.remove('show');                     // 撤回一步，「卷面合格」的判定就收回
+  if (S.bi >= q.sh.blanks.length) S.bi = q.hresBi;     // 已做完 → 先退回横式那一格
+  if (S.bi === q.hresBi) {
+    const el = document.getElementById('hres');
+    q.hval = (q.hval || '').slice(0, -1);
+    if (el) { el.textContent = q.hval; el.classList.remove('done'); }
+    updateHint(); updateStat(); return;
+  }
+  if (S.bi === 0) return;
+  S.bi--;
+  const b = q.sh.blanks[S.bi], el = cellEl(S.bi);
+  if (el) { el.classList.remove('done', 'struck'); if (b.kind === 'digit') setDv(el, ''); }
+  updateHint(); updateStat();
+}
+function reveal() {
+  const q = S.q;
+  if (!q || S.bi >= q.sh.blanks.length) return;
+  const b = q.sh.blanks[S.bi];
+  S.helps++;
+  if (b.kind === 'dot') hintEl.innerHTML = '<div class="warn">💡 这一步：按「.」点小数点</div>' + (b.hint || '');
+  else if (b.kind === 'strike') hintEl.innerHTML = '<div class="warn">💡 这一步：点一下那一格，把 0 划掉</div>';
+  else if (b.kind === 'hres') hintEl.innerHTML = `<div class="warn">💡 横式得数是 ${b.expect}</div>` + (b.hint || '');
+  else {
+    hintEl.innerHTML = `<div class="warn">💡 这一格填 ${b.expect}</div>` + (b.hint || '');
+    const el = cellEl(S.bi);
+    if (el) { setDv(el, String(b.expect)); el.classList.add('done'); }
+  }
+  updateStat();
+}
+
+/* ---------- 出题 ---------- */
+function newQuestion() {
+  let q, guard = 0;
+  do { q = S.unit.build(); guard++; } while ((!q || !q.sh || !q.sh.blanks.length) && guard < 80);
+  q.hresBi = q.sh.blanks.length;
+  q.sh.blanks.push({ bi: q.hresBi, r: -1, c: -1, kind: 'hres', expect: q.result, hint: '竖式算完了 —— <b>把得数补写到横式上</b>（卷面必写，漏了要扣分）' });
+  q.hval = '';
+  S.q = q; S.bi = 0; S.tries = 0; S.helps = 0; S.t0 = performance.now(); S.no++;
+  render();
+}
+
+/* ---------- 键盘 ---------- */
+const pad = document.getElementById('keypad');
+['7', '8', '9', '.', '4', '5', '6', '⌫', '1', '2', '3', '💡', '↵', '0', '🔄', '📖'].forEach(t => {
+  const b = document.createElement('button');
+  b.textContent = t;
+  if (isNaN(Number(t))) b.className = 'fn';
+  b.onclick = () => act(t);
+  pad.appendChild(b);
+});
+function act(t) {
+  if (t === '.') return type('.');
+  if (t === '💡') return reveal();
+  if (t === '⌫') return undo();
+  if (t === '↵' || t === '🔄') return newQuestion();
+  if (t === '📖') return showAll();
+  type(Number(t));
+}
+function showAll() {
+  const q = S.q;
+  q.sh.blanks.forEach((b, i) => {
+    if (i < S.bi || b.kind === 'hres') return;
+    const el = cellEl(i);
+    if (!el) return;
+    if (b.kind === 'dot') el.classList.add('done');
+    else if (b.kind === 'strike') el.classList.add('struck', 'done');
+    else { setDv(el, String(b.expect)); el.classList.add('done'); }
+  });
+  q.sh.marks.forEach(drawMark);
+  document.getElementById('hres').textContent = q.result;
+  S.bi = q.sh.blanks.length;
+  updateHint();
+  toast('整题写法已显示，照着看一遍卷面');
+}
+
+/* 点格子：划 0 / 点小数点用点，其它按顺序。整格都是热区，不用瞄准小小的「.」 */
+grid.addEventListener('click', e => {
+  const el = e.target.closest('.cell');
+  if (!el) return;
+  const bi = biOf(el);
+  if (bi < 0) { toast('这一格系统已经替你标好了，不用写 —— 先写亮着的那一格'); return; }
+  if (bi !== S.bi) { toast(bi < S.bi ? '这一格已经写过了' : '按顺序来，先写亮着的那一格'); return; }
+  const b = S.q.sh.blanks[bi];
+  if (b.kind === 'strike') type('strike');
+  else if (b.kind === 'dot') type('.');
+  else toast('用右边的数字键（或键盘上的数字）填这一格');
+});
+qline.addEventListener('click', e => {
+  if (e.target.id === 'hres' && S.q && S.bi === S.q.hresBi) toast('用右边的数字键写横式的得数');
+});
+window.addEventListener('keydown', e => {
+  if (e.key >= '0' && e.key <= '9') type(Number(e.key));
+  else if (e.key === '.') type('.');
+  else if (e.key === 'Backspace') undo();
+  else if (e.key === 'Enter') newQuestion();
+  else if (e.key === 'h' || e.key === 'H') reveal();
+});
+
+/* ---------- 单元 ---------- */
+const unitsBar = document.getElementById('units');
+UNITS.forEach((u, i) => {
+  const b = document.createElement('button');
+  b.textContent = u.label;
+  if (i === 0) b.className = 'sel';
+  b.onclick = () => {
+    unitsBar.querySelectorAll('button').forEach(x => x.classList.remove('sel'));
+    b.classList.add('sel'); S.unit = u; newQuestion();
+  };
+  unitsBar.appendChild(b);
+});
+document.getElementById('btn-new').onclick = newQuestion;
+document.getElementById('btn-check').onclick = showAll;
+
+/* ---------- 演示参数（?seed=3&unit=1&fill=99&hold=1，只在带 query 的浏览器里生效） ---------- */
+const P = new URLSearchParams(location.search);
+if (P.get('seed')) {
+  let x = Number(P.get('seed')) | 0 || 1;
+  Math.random = () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; };
+}
+newQuestion();
+if (P.get('unit')) {
+  const i = Number(P.get('unit'));
+  if (UNITS[i]) { S.unit = UNITS[i]; unitsBar.children[i].click(); }
+}
+if (P.get('fill')) {
+  const n = Number(P.get('fill'));
+  for (let i = 0; i < n && S.bi < S.q.sh.blanks.length; i++) {
+    const b = S.q.sh.blanks[S.bi];
+    if (b.kind === 'dot') type('.');
+    else if (b.kind === 'strike') type('strike');
+    else if (b.kind === 'hres') String(S.q.result).split('').forEach(c => type(c === '.' ? '.' : Number(c)));
+    else type(b.expect);
+  }
+}
+setInterval(updateStat, 1000);
+</script>
+</body>
+</html>

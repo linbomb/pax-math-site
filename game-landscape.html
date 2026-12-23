@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1b33">
+<title>数学守卫战 · 3D版</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/desktop.css?_=98" data-inline-source="css/desktop.css">
+<link rel="stylesheet" href="css/site-tokens.css?v=2">
+
+</head>
+<body data-layout="landscape" class="site-dark">
+<div id="app">
+  <!-- 用户名输入界面 -->
+  <div id="username-screen">
+    <div class="username-box">
+      <h2 data-icon="castle" data-icon-size="20">数学守卫战</h2>
+      <p>请输入你的名字</p>
+      <input type="text" id="username-input" placeholder="输入用户名" maxlength="20" autocomplete="off">
+      <button id="username-confirm" class="big-btn">开始游戏</button>
+    </div>
+  </div>
+
+  <!-- 刷新后有未完成的存档：继续 / 新开 -->
+  <div id="resume-screen" class="hidden">
+    <div class="username-box">
+      <h2 data-icon="save" data-icon-size="20">找到未完成的进度</h2>
+      <p id="resume-info"></p>
+      <button id="resume-continue" class="big-btn">▶️ 继续上次进度</button>
+      <button id="resume-new" class="big-btn ghost" data-icon="reload">重新开始</button>
+    </div>
+  </div>
+
+  <div id="game-layout">
+    <!-- 12-07 他拍板：右栏整条删掉，题目/答案/数据/按钮全部浮在战场上。
+         浮层的位置和字号由 js/main.js 的 layoutStage() 按画布实际大小算出来。 -->
+    <div id="stage-wrap">
+      <div id="canvas-box">
+        <!-- 3D 战斗画布（唯一版本）：与 #stage HUD 画布同位置同尺寸，垫在下面 -->
+        <canvas id="gl3d"></canvas>
+        <canvas id="stage" width="960" height="720"></canvas>
+
+        <div id="hud-overlay">
+          <div id="game-area">
+            <div id="q-bar">
+              <span id="difficulty-badge"></span>
+              <div class="q-main">
+                <span id="question-display">?</span>
+                <span id="answer-display">_</span>
+              </div>
+              <button id="btn-hint" class="hidden" title="查看技巧">💡</button>
+              <button id="btn-swap" class="hidden" title="遇到有问题的题可以换一道（每局仅一次）">换一题</button>
+            </div>
+            <div id="hint-popup" class="hidden"></div>
+          </div>
+
+          <div id="tips" class="dim">用键盘输入答案，答对自动开火 · 连对越久伤害越高，攒到一档还能挑一个强化 · 自动打最靠前那只 · 三幕打完就守住</div>
+
+          <!-- 手机端（无实体键盘）：点这个直接开火，不用答题。桌面端默认隐藏，由 main.js 判断触摸设备后显示 -->
+          <button id="btn-direct-fire" class="hidden">🔥 直接发射</button>
+
+          <!-- 调试用：手机上等 98 秒太慢，点这个直接把当前战斗房的计时推到结束 -->
+          <button id="btn-skip-timer" class="hidden">⏭ 跳过本关</button>
+
+          <!-- 右下角：按钮一行在上、数据在下，包在一个竖排容器里，
+               这样数据折成两行时按钮会被顶上去，不会压在一起 -->
+          <div id="hud-stack">
+            <div id="user-bar">
+              <div id="user-menu-wrapper" style="position:relative;">
+                <span id="current-user-display" class="mini" style="cursor:pointer;" title="点击切换用户"></span>
+                <div id="user-menu" class="user-menu hidden">
+                  <div class="user-menu-item" id="menu-switch-user" data-icon="reload">切换用户</div>
+                  <div class="user-menu-item" id="menu-dialog">会话框：开</div>
+                  <div class="user-menu-item" id="menu-dialog-speed">会话框速度：正常</div>
+                  <div class="user-menu-item" id="menu-clear-data" data-icon="trash">清空本地存储</div>
+                </div>
+              </div>
+              <button id="btn-pause" class="mini" title="暂停">⏸</button>
+              <button id="btn-mute" class="mini" title="静音">🔊</button>
+              <button id="btn-battle" class="mini" title="战况" data-icon="chart"></button>
+            </div>
+
+            <header id="hud">
+              <span class="stat" id="stat-time">⏱ 0:00</span>
+              <span class="stat" id="stat-score">🏆 0</span>
+              <span class="stat" id="stat-combo">🔥 0</span>
+              <span class="stat" id="stat-kills">💀 0</span>
+              <span class="stat" id="stat-gold">💰 0</span>
+              <span class="stat" id="stat-level">⭐ Lv.1</span>
+            </header>
+          </div>
+        </div>
+
+        <!-- 房间制（参考杀戮尖塔）：营地 / 地图 / 商店 / 奇遇 都画在这一层里，由 js/rooms.js 填内容 -->
+        <div id="room-screen" class="hidden"><div id="room-box"></div></div>
+
+        <div id="overlay" class="hidden">
+          <div id="overlay-box">
+            <div id="result-stars"></div>
+            <h2 id="overlay-title">游戏结束</h2>
+            <div id="result-title"></div>
+            <div id="result-newrecord" class="hidden" data-icon="sparkle">新纪录!</div>
+            <div id="overlay-body"></div>
+            <div id="result-dust" class="hidden"></div>
+            <div id="result-unlocks" class="hidden"></div>
+            <div id="result-stats"></div>
+            <div id="leaderboard">
+              <h3 data-icon="trophy">积分榜</h3>
+              <div id="leaderboard-list"></div>
+            </div>
+            <div id="result-message"></div>
+            <button id="btn-restart" class="big-btn" disabled data-icon="reload">再来一局</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- standalone-weak-boost -->
+<!-- standalone-sprite-assets -->
+<script src="js/sprites.js?_=60" data-inline-source="js/sprites.js"></script>
+<!-- standalone-icon-assets -->
+<script src="js/icons.js?_=59" data-inline-source="js/icons.js"></script>
+<script src="js/math.js?_=60" data-inline-source="js/math.js"></script>
+<script src="js/timeEstimate.js?_=59" data-inline-source="js/timeEstimate.js"></script>
+<!-- 房间制 + 跨局成长：必须在 entities.js 前面（法师要从存档里读） -->
+<script src="js/rooms.js?_=95" data-inline-source="js/rooms.js"></script>
+<!-- 会话框（12-20 一期）：引擎 + 场景脚本（纯数据）；必须排在 rooms.js 之后、main.js 之前 -->
+<script src="js/dialog.js?_=6" data-inline-source="js/dialog.js"></script>
+<script src="js/content-story.js?_=6" data-inline-source="js/content-story.js"></script>
+<!-- 12-23 星尘工坊内容：奇遇扩充包（20 个）/ 皮肤包 / 法师技能包；都在 rooms.js 之后、main.js 之前 -->
+<script src="js/content-events-pack.js?_=3" data-inline-source="js/content-events-pack.js"></script>
+<script src="js/content-skins.js?_=1" data-inline-source="js/content-skins.js"></script>
+<script src="js/content-skills.js?_=1" data-inline-source="js/content-skills.js"></script>
+<script src="js/entities.js?_=61" data-inline-source="js/entities.js"></script>
+<script src="js/chestQuestions.js?_=62" data-inline-source="js/chestQuestions.js"></script>
+<script src="js/chestEffects.js?_=61" data-inline-source="js/chestEffects.js"></script>
+<script src="js/sfx.js?_=62" data-inline-source="js/sfx.js"></script>
+<script src="3d/three.global.js?_=78" data-inline-source="3d/three.global.js"></script>
+<script src="3d/cw-util.js?_=78" data-inline-source="3d/cw-util.js"></script>
+<script src="3d/cw-gfx.js?_=78" data-inline-source="3d/cw-gfx.js"></script>
+<script src="3d/cw-post.js?_=80" data-inline-source="3d/cw-post.js"></script>
+<script src="3d/cw-monsters.js?_=78" data-inline-source="3d/cw-monsters.js"></script>
+<script src="3d/mistcrown-kit.js?_=80" data-inline-source="3d/mistcrown-kit.js"></script>
+<script src="3d/game3d.js?_=110" data-inline-source="3d/game3d.js"></script>
+<script src="js/main.js?_=103" data-inline-source="js/main.js"></script>
+</body>
+</html>

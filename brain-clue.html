@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>最强大脑 · 线索板推理</title>
+<style>
+/* ===== BASE-CSS START (do not edit per file — 由 ~/.cache/brain-check/inject.js 同步) ===== */
+/* 配色与手感沿用横屏版守卫战 / 方程 Demo，方便直接对比 */
+html, body {
+  height: 100%; margin: 0;
+  background: radial-gradient(900px 700px at 50% -10%, #1d3557 0%, #0f1b33 55%, #0a1226 100%);
+  color: #eaf2ff;
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  overflow: auto; user-select: none; touch-action: manipulation;
+  font-variant-numeric: tabular-nums; /* 全站的数字等宽：秒表、得分、进度不跳位 */
+}
+/* 数字统一字体栈（不依赖联网下载字体）：本机 Linux 命中 DejaVu Sans Mono（笔画粗、有真 Bold、0/6/8 清楚）；
+   Windows 命中 Cascadia Mono / Consolas（斜杠 0）；macOS 命中 Menlo。
+   注意不要把 Consolas/Monaco 放在最前：Linux 的 fontconfig 会把它们替换成 Noto Sans Mono CJK（细窄，孩子不好认）。
+   字号沿用原设计（格子 20px、输入条 22px），不改任何布局尺寸。 */
+:root { --numfont: 'DejaVu Sans Mono', 'Cascadia Mono', Consolas, Menlo, 'Liberation Mono', monospace; }
+#app { min-height: 100%; height: 100vh; display: flex; flex-direction: column; padding: 10px 12px; gap: 8px; box-sizing: border-box; }
+
+#topbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#topbar h1 { font-size: 16px; margin: 0 4px 0 0; color: #ffd166; white-space: nowrap; }
+.tag { font-size: 11px; padding: 3px 8px; border-radius: 8px; background: #16294a; color: #a0b4d0; border: 1px solid #2a4a7a; }
+.switch { font-size: 13px; padding: 7px 12px; border-radius: 8px; cursor: pointer; background: #16294a; border: 1px solid #2a4a7a; color: #a0b4d0; white-space: nowrap; }
+.switch.on { background: #1a4a2a; border-color: #2a6a3a; color: #4ade80; font-weight: 700; }
+.who { font-size: 12px; padding: 4px 9px; border-radius: 8px; background: rgba(255,255,255,.12); color: #fff; font-weight: 700; }
+
+#units { display: flex; gap: 6px; flex-wrap: wrap; }
+.unit { font-size: 14px; padding: 7px 13px; border-radius: 8px; cursor: pointer; background: #16294a; border: 1px solid #2a4a7a; color: #a0b4d0; white-space: nowrap; }
+.unit.sel { background: #2a5cbf; border-color: #4a7aff; color: #fff; font-weight: 700; }
+
+#main { flex: 1; display: flex; gap: 12px; min-height: 0; flex-wrap: nowrap; }
+#boardwrap { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+#panel { flex: 0 0 340px; min-width: 300px; display: flex; flex-direction: column; gap: 8px; }
+.card { background: rgba(16, 30, 55, 0.88); border: 1px solid #2a4a7a; border-radius: 12px; padding: 10px 12px; box-sizing: border-box; }
+/* 出题那张卡撑满左列、内容居中：以前画面挤在上面一条、下面半屏空白 */
+#boardwrap > .card:first-child { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
+#kind-badge { align-self: flex-start; }
+#kind-badge { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 8px; background: #4a3a1a; color: #fbbf24; border: 1px solid #6a5a2a; display: inline-block; margin-bottom: 8px; }
+
+/* 难度徽章 */
+.badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; display: inline-block; }
+.badge.easy { background: #1a4a2a; color: #4ade80; border: 1px solid #2a6a3a; }
+.badge.medium { background: #4a3a1a; color: #fbbf24; border: 1px solid #6a5a2a; }
+.badge.hard { background: #4a1a2a; color: #f87171; border: 1px solid #6a2a3a; }
+
+/* 题干 / 说明 / 反馈行 */
+.qtext { font-size: 16px; line-height: 1.7; }
+.qtext b { color: #ffd166; }
+#step-line { text-align: center; font-size: 16px; min-height: 26px; color: #cfe0ff; margin-top: 8px; }
+#step-line .warn { color: #fbbf24; }
+#step-line b { color: #ffd166; }
+#note { font-size: 11px; color: #7f93b3; text-align: center; line-height: 1.6; }
+
+/* 网格原语（数独 / 三视图 / 舒尔特 / 闪现 / 线索板 / 对称 都用） */
+#board { font-family: var(--numfont); } /* 格子里的数字/算式统一走 --numfont，字号沿用 .cell 的 20px */
+.grid { display: grid; gap: 4px; justify-content: start; }
+.cell { width: var(--cs, 68px); height: var(--cs, 68px); box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+  background: #10203c; border: 1px solid #24406a; border-radius: 8px; font-size: 22px; font-weight: 800; cursor: pointer; position: relative; }
+.cell.empty { background: #0c1730; }
+.cell.active { border-color: #4a7aff; box-shadow: 0 0 12px rgba(74,122,255,.7); animation: breathe 1.1s ease-in-out infinite; }
+.cell.done { border-color: #2a6a3a; background: rgba(74,222,128,.16); color: #4ade80; }
+.cell.ok { border-color: #2a6a3a; background: rgba(74,222,128,.22); color: #4ade80; }
+.cell.bad { border-color: #ff5c5c; background: rgba(255,92,92,.2); color: #ff9a9a; }
+.cell.pin::after { content: '★'; position: absolute; right: 3px; top: 1px; font-size: 10px; color: #ffd166; }
+.cell.fix { background: #1d2f52; color: #9fb6d8; cursor: default; }
+.cell.hint { box-shadow: inset 0 0 0 2px #38bdf8; }
+.box-r { border-right: 3px solid #4a7aff; }
+.box-b { border-bottom: 3px solid #4a7aff; }
+
+/* 选项 */
+.opt { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 12px 14px; font-size: 18px; font-weight: 700; min-height: 56px;
+  background: #1a2a4a; color: #eaf2ff; border: 1px solid #2a4a7a; border-radius: 10px; cursor: pointer; font-family: inherit; box-sizing: border-box; }
+.opt:active { transform: scale(.98); background: #3d6cb0; }
+.opt .lab { color: #7db3ff; margin-right: 7px; }
+.opt.ok { background: #1a4a2a; border-color: #4ade80; color: #d8ffe6; animation: landed .34s ease-out; }
+.opt.bad { background: #4a1a2a; border-color: #ff5c5c; color: #ffd6d6; animation: shake .3s; }
+.opt.dim { opacity: .45; }
+
+/* 数字键快捷键：页面给可点的选项按出现顺序打上 data-k，这里让按钮自己把"按几"标出来。
+   这枚键帽现在就是选项的名字（原来的 A/B/C/D 已去掉，一排上不该有两套号），
+   所以比原来做大一号，别再当成只是"这里能按键盘"的提示。 */
+.opt[data-k]::before { content: attr(data-k); display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto; vertical-align: middle; min-width: 26px; height: 26px; margin-right: 10px; box-sizing: border-box;
+  border: 1px solid #5b83c4; border-radius: 7px; background: rgba(74, 122, 255, .18); color: #cfe3ff;
+  font-size: 15px; font-weight: 800; }
+.fig[data-k] { position: relative; }
+.fig[data-k]::after { content: attr(data-k); position: absolute; right: 6px; top: 6px; width: 21px; height: 21px;
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  border: 1px solid #4a6fa8; border-radius: 6px; background: rgba(10, 18, 38, .9); color: #9fc2ff;
+  font-size: 13px; font-weight: 800; }
+/* 天平页的球也是"点一个"的选项：球右上角同样标数字 */
+.chip[data-k] { position: relative; }
+.chip[data-k]::after { content: attr(data-k); position: absolute; right: 1px; top: 1px; width: 17px; height: 17px;
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 5px;
+  border: 1px solid #4a6fa8; background: #0d1830; color: #9fc2ff; font-size: 11px; font-weight: 800; }
+
+/* 数字键盘 */
+#keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+/* 键盘上的按钮本身印的就是数字，别再叠一枚键帽（数字键 1..9 照样能按） */
+#keypad .opt[data-k]::before { content: none; }
+#keypad button { padding: 4px; font-size: 24px; font-weight: 700; background: #1a2a4a; color: #fff; border: 1px solid #2a4a7a;
+  border-radius: 8px; cursor: pointer; min-height: 56px; font-family: var(--numfont); }
+#keypad button:active { transform: scale(.96); background: #3d6cb0; }
+#keypad button.fn { background: #303a55; font-size: 16px; }
+#buf { font-family: var(--numfont); font-size: 22px; font-weight: 800; letter-spacing: 2px; color: #ffd166; min-height: 28px; text-align: center; }
+
+/* HUD / 结果 */
+#hud { display: flex; gap: 6px; flex-wrap: wrap; }
+.stat { font-size: 14px; font-weight: 700; padding: 6px 10px; background: #16294a; border-radius: 6px; }
+#result { text-align: center; }
+#result .big { font-size: 30px; letter-spacing: 4px; color: #ffd166; }
+#result .sc { font-size: 15px; color: #cfe0ff; margin-top: 4px; }
+#result .nr { font-size: 13px; font-weight: 800; color: #4ade80; margin-top: 4px; }
+.done-banner { margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: rgba(74,222,128,.14); border: 1px solid #2a6a3a; color: #b6ffca; font-size: 14px; font-weight: 700; }
+
+/* 规则块 */
+details#rules { font-size: 13px; color: #a8bcdd; background: rgba(16,30,55,.7); border: 1px solid #223a5e; border-radius: 8px; padding: 6px 10px; }
+details#rules summary { cursor: pointer; color: #ffd166; font-weight: 700; font-size: 14px; }
+details#rules li { margin: 3px 0; line-height: 1.55; }
+details#rules .no { color: #ff9a9a; }
+
+/* 吐司 + 粒子层 */
+#toast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%) scale(.9); z-index: 12; opacity: 0; pointer-events: none;
+  background: rgba(10,18,38,.96); border: 1px solid #2a4a7a; border-radius: 10px; padding: 8px 14px; font-size: 14px; font-weight: 700;
+  color: #eaf2ff; max-width: 74vw; transition: opacity .18s, transform .18s; }
+#toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+#toast.good { border-color: #2a6a3a; color: #b6ffca; }
+#toast.warn2 { border-color: #6a5a2a; color: #ffe08a; }
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 9; }
+
+/* 通用动画：答对「放大 + 发光」，答错抖动 */
+.hit { animation: landed .34s ease-out, glowp 1s ease-out; }
+@keyframes breathe { 0%,100% { box-shadow: 0 0 0 rgba(74,122,255,0) } 50% { box-shadow: 0 0 14px rgba(74,122,255,.85) } }
+@keyframes landed { 0% { transform: scale(.62); } 55% { transform: scale(1.28); } 100% { transform: scale(1); } }
+@keyframes glowp { 0% { box-shadow: 0 0 0 rgba(255,209,102,0) } 45% { box-shadow: 0 0 22px rgba(255,209,102,.95) } 100% { box-shadow: 0 0 0 rgba(255,209,102,0) } }
+@keyframes shake { 0%,100%{transform:none} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+.shake { animation: shake .3s; }
+.r-hide { display: none; }
+pre#selftest { font-size: 11px; color: #9fb6d8; white-space: pre-wrap; margin: 4px 0; font-family: var(--numfont); }
+/* ===== BASE-CSS END ===== */
+
+</style>
+<style>
+/* ---------- 本游戏专属 ---------- */
+#cgrid { display: grid; gap: 4px; justify-content: center; margin: 10px auto 4px; }
+#cgrid .hd { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: 900;
+  color: #ffd166; background: rgba(22, 41, 74, .6); border-radius: 8px; box-sizing: border-box; padding: 2px; line-height: 1.25; }
+#cgrid .hd .e { font-size: 20px; }
+#cgrid .hd.row { color: #cfe0ff; font-size: 15px; }
+#cgrid .hd.corner { background: transparent; }
+#cgrid .cc { box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 900;
+  background: rgba(16, 32, 60, .8); border: 1px solid #24406a; border-radius: 8px; cursor: pointer; color: #dbe8ff; }
+#cgrid .cc:hover { border-color: #4aa3ff; }
+#cgrid .cc.y { background: rgba(74, 222, 128, .22); border-color: #4ade80; color: #4ade80; }
+#cgrid .cc.n { background: rgba(255, 92, 92, .14); border-color: #6a3a4a; color: #ff9a9a; font-size: 20px; }
+#cgrid .cc.lock { cursor: default; }
+#clues { margin: 2px 0 0; padding: 0; list-style: none; }
+#clues li { font-size: 15px; line-height: 1.7; color: #dbe8ff; margin: 4px 0; padding-left: 4px; }
+#clues li b { color: #ffd166; }
+#optrow .opt span { font-size: 15px; line-height: 1.5; color: #dbe8ff; }
+#legend { text-align: center; font-size: 13px; color: #9fb6d8; margin-top: 8px; line-height: 1.6; }
+#btn-check.r-hide { display: none; }
+</style>
+
+<link rel="stylesheet" href="css/site-tokens.css?v=2">
+</head>
+<body class="site-dark">
+<div id="app">
+  <div id="topbar">
+    <h1>📋 线索板推理</h1>
+    <span class="switch on" id="sw-sound">🔊 有声音</span>
+    <span class="switch" id="btn-new">🔄 换一轮</span>
+    <span class="who" id="who">👧 —</span>
+    <span class="stat" id="st-best">🥇 最佳 0</span>
+  </div>
+  <div id="units"></div>
+
+  <div id="main">
+    <div id="boardwrap">
+      <div class="card">
+        <span id="kind-badge"></span>
+        <div id="cgrid"></div>
+        <div style="text-align:center"><span class="switch" id="btn-check">✅ 检查这一问</span></div>
+        <div id="legend"></div>
+        <div id="breakdown"></div>
+      </div>
+      <div id="hud">
+        <span class="stat" id="st-time">⏱ 0:00</span>
+        <span class="stat" id="st-done">✅ 0/3</span>
+        <span class="stat" id="st-combo">🔥 连击 0</span>
+        <span class="stat" id="st-try">✋ 试错 0</span>
+        <span class="stat" id="st-left">第 1 问</span>
+      </div>
+      <div id="result" class="card r-hide"></div>
+    </div>
+
+    <div id="panel">
+      <div class="card">
+        <div class="qtext" id="ask"></div>
+        <ul id="clues"></ul>
+        <div id="optrow"></div>
+        <div id="tip"></div>
+      </div>
+      <div class="card"><div class="qtext" id="hint"></div></div>
+      <div id="note"></div>
+    </div>
+  </div>
+
+  <details id="rules">
+    <summary>📋 这一关在练什么（家长可看）</summary>
+    <ul>
+      <li>练的是<b>列表排除法</b>：把线索画到方格板上，一行一列只能有一个"是"，这是小学奥数推理题的通用起手式，也是课本"思考题"里最常用的方法。</li>
+      <li>每道题的线索都是程序<b>从全部可能排法里一条条筛出来的</b>：第一、二档筛到只剩一种，所以表能填满；第三档故意留两三种可能，考"哪些话还说不准"。</li>
+      <li>第三档的四个选项里，只有一句在<b>所有可能里都成立</b>；其余三句是"可能成立也可能不成立"——这正是"一定对"和"好像对"的区别。</li>
+      <li>格子点一下打 ✓，再点打 ×，再点清空；打错了随时改，不算试错，只有按「检查这一问」才判。</li>
+      <li>答错不说"错了"，只把矛盾的那条线索指回给他看。</li>
+      <li>不计时、不催。</li>
+    </ul>
+  </details>
+</div>
+<div id="toast"></div>
+<canvas id="fx"></canvas>
+
+<script>
+/* ===== BASE-JS START (do not edit per file — 由 ~/.cache/brain-check/inject.js 同步) ===== */
+/* ---------- 随机（?seed 会把 Math.random 换成 LCG，这里全走 Math.random 即可复现） ---------- */
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[ri(0, a.length - 1)];
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = ri(0, i); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+/* 选项：第 0 项正确，其余陷阱；去重后打乱。讲评 why 只挂在正确项上 */
+function opts(ok, traps, why) {
+  const seen = [String(ok)], list = [{ t: String(ok), ok: true, why: why || '' }];
+  for (const raw of traps) {
+    if (raw === null || raw === undefined) continue;
+    const s = String(raw);
+    if (!s || seen.indexOf(s) >= 0) continue;
+    seen.push(s); list.push({ t: s, ok: false });
+  }
+  shuffle(list);
+  relabel(list);
+  return list;
+}
+/* 选项的名字 = 它是第几个，和按钮上那枚数字键帽是同一个数。
+   以前按钮左边印 A/B/C/D，键帽又印 1/2/3/4，同一排两套号，孩子不知道"选 C"要按哪个键。
+   现在全页只留一套号：题目说"几号"、讲评写"几号"、键帽也是几号。 */
+function labOf(i) { return String(i + 1); }
+function relabel(list) { for (let i = 0; i < list.length; i++) if (list[i]) list[i].lab = labOf(i); return list; }
+
+/* ---------- 小工具 ---------- */
+const $ = id => document.getElementById(id);
+function mmss(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+let _toastT = 0;
+function toast(msg, kind) {
+  const t = $('toast'); if (!t) return;
+  t.textContent = msg; t.className = 'show' + (kind ? ' ' + kind : '');
+  clearTimeout(_toastT); _toastT = setTimeout(() => { t.className = ''; }, 1900);
+}
+/* 元素抖动（答错） */
+function jq(el, cls, ms) {
+  if (!el || !el.classList) return;
+  el.classList.add(cls); setTimeout(() => { try { el.classList.remove(cls); } catch (e) { } }, ms || 400);
+}
+/* 打乱后正确答案的位置不许和上一题相同，避免形成点击习惯 */
+function noRepeatPos(list, lastIdx) {
+  /* lastIdx 是上一题正确答案的下标。原来写的是 !lastIdx，把下标 0（也就是 A）当成"没记录"，
+     于是上一题答案是 A 时这一题完全不重排，A 会被反复选中。改成只认真正的"没有上一题"。 */
+  if (lastIdx === undefined || lastIdx === null || list.length < 2) return list;
+  for (let g = 0; g < 8; g++) {
+    const k = list.findIndex(o => o.ok);
+    if (k !== lastIdx) break;
+    shuffle(list);
+  }
+  /* 这里又打乱了一次，键帽会按新顺序重编，所以标签也得跟着重编，
+     否则按钮上印着 3、手里的键却是 2。 */
+  return relabel(list);
+}
+
+/* ---------- 数字键选选项 ---------- */
+/* 页面每渲染一问就把"这一组能点的按钮"交给 keyOpts：按出现顺序编号 1..9，
+   顺手在按钮上标出数字（CSS 用 data-k 画小键帽）。之后按键盘上的数字 = 点那个按钮，
+   走的是同一条 onclick，所以判定、音效、连击、讲评全都和鼠标点击一模一样。
+   只有带 onclick 的子元素才编号——"原图""参照图"那种用来看的卡片不占号。
+   注意：一组重新画一次就把表换掉（keyOpts 第一行先清空），否则上一问的按钮留在表里，
+   按数字会打到已经不在屏幕上的旧节点。 */
+let _keyMap = {};
+function keyOpts(box) {
+  _keyMap = {};
+  if (!box) return 0;
+  const kids = box.children || [];
+  let n = 0;
+  for (let i = 0; i < kids.length && n < 9; i++) {
+    const el = kids[i];
+    if (!el || typeof el.onclick !== 'function') continue;
+    n++;
+    const d = String(n);
+    if (el.dataset) el.dataset.k = d; else if (el.setAttribute) el.setAttribute('data-k', d);
+    _keyMap[d] = el;
+  }
+  return n;
+}
+/* 按数字：命中返回 true。父级 .r-hide / display:none 的按钮 getClientRects() 是空的，
+   直接挡掉——切档、答完那一问之后旧按钮条常常还挂在 DOM 里，不挡就会误触发。 */
+function optKey(d) {
+  const el = _keyMap[d];
+  if (!el) return false;
+  if (el.isConnected === false) return false;   /* 换问时容器被清空，旧节点不算数 */
+  if (typeof el.getClientRects === 'function') {
+    const r = el.getClientRects();
+    if (!r || !r.length) return false;
+  }
+  if (typeof el.click === 'function') el.click(); else el.onclick();
+  return true;
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('keydown', e => {
+    if (!e || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target || {};
+    if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable) return;
+    const d = e.key;
+    if (typeof d !== 'string' || d.length !== 1 || d < '1' || d > '9') return;
+    if (optKey(d)) e.preventDefault();   /* 命中才吞键，别影响浏览器自己的快捷键 */
+  });
+}
+/* 给无头测试用：run.js 拿它模拟按数字，检查"按 k 键"和"点第 k 个选项"结果一致 */
+globalThis.__keyOpts = keyOpts;
+globalThis.__keyHit = optKey;
+globalThis.__keys = () => Object.keys(_keyMap).sort();
+
+/* ---- 音效与粒子：与 beta_math/js/sfx.js 内容一致（整段粘贴，行尾统一 LF，无外部依赖） ---- */
+/* ===== sfx.js —— WebAudio 音效 + 增强粒子特效 ===== */
+(function () {
+  let ctx = null, muted = false;
+  function ac() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(freq, dur, type, vol, slide) {
+    if (muted) return;
+    try {
+      const a = ac(), o = a.createOscillator(), g = a.createGain();
+      o.type = type || 'square'; o.frequency.value = freq;
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), a.currentTime + dur);
+      g.gain.setValueAtTime(vol || 0.12, a.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
+      o.connect(g); g.connect(a.destination);
+      o.start(); o.stop(a.currentTime + dur);
+    } catch (e) { /* 忽略音频错误 */ }
+  }
+  const SFX = {
+    shot:   () => tone(720, 0.08, 'square', 0.07, -300),
+    boom:   () => { tone(150, 0.22, 'sawtooth', 0.14, -80); tone(90, 0.3, 'triangle', 0.16, -40); },
+    correct:() => { tone(660, 0.09, 'sine', 0.12); setTimeout(() => tone(880, 0.12, 'sine', 0.12), 90); },
+    wrong:  () => tone(180, 0.3, 'sawtooth', 0.12, -60),
+    coin:   () => { tone(1200, 0.06, 'sine', 0.09); setTimeout(() => tone(1600, 0.08, 'sine', 0.09), 60); },
+    leak:   () => tone(120, 0.5, 'sawtooth', 0.16, -60),
+    keyClick:() => tone(1000, 0.03, 'sine', 0.06, -400),
+  };
+
+  /* ========== 增强粒子系统 ========== */
+  const parts = [];
+
+  function makeParticle(type, x, y, vx, vy, life, r, color, opts) {
+    parts.push({
+      type, x, y, vx, vy,
+      life, t: 0,
+      r, maxR: r,
+      color,
+      gravity: opts?.gravity ?? 200,
+      drag: opts?.drag ?? 0,
+      glow: opts?.glow ?? false,
+      startAlpha: opts?.startAlpha ?? 1,
+      shape: opts?.shape ?? 'circle',
+    });
+  }
+
+  /* 基础爆裂 (圆形粒子) */
+  function burst(x, y, color, n, speed) {
+    for (let i = 0; i < (n || 14); i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (speed || 130) * (0.35 + Math.random() * 0.85);
+      makeParticle('circle', x, y,
+        Math.cos(a) * v, Math.sin(a) * v - 40,
+        0.5 + Math.random() * 0.4,
+        2 + Math.random() * 3,
+        color
+      );
+    }
+  }
+
+  /* 火花爆裂 (带拖尾的短线粒子) */
+  function burstSpark(x, y, color, n, speed) {
+    for (let i = 0; i < (n || 10); i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (speed || 150) * (0.5 + Math.random() * 0.7);
+      makeParticle('spark', x, y,
+        Math.cos(a) * v, Math.sin(a) * v,
+        0.3 + Math.random() * 0.3,
+        1.5 + Math.random() * 2,
+        color,
+        { gravity: 80, drag: 3, glow: true }
+      );
+    }
+  }
+
+  /* 扩散光环 */
+  function burstRing(x, y, color, maxR) {
+    makeParticle('ring', x, y, 0, 0, 0.45, 4, color, {
+      gravity: 0, drag: 0, glow: true, startAlpha: 0.8,
+    });
+    parts[parts.length - 1].maxR = maxR || 60;
+  }
+
+  /* 发光粒子 (缓慢上升, 带光晕) */
+  function burstGlow(x, y, color, n, speed) {
+    for (let i = 0; i < (n || 8); i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (speed || 50) * (0.3 + Math.random() * 0.7);
+      makeParticle('glow', x, y,
+        Math.cos(a) * v, Math.sin(a) * v - 25,
+        0.7 + Math.random() * 0.5,
+        3 + Math.random() * 4,
+        color,
+        { gravity: -30, drag: 1.5, glow: true }
+      );
+    }
+  }
+
+  /* 拖尾火花 (用于子弹轨迹) */
+  function sparkTrail(x, y, color) {
+    makeParticle('spark', x + (Math.random() - 0.5) * 4, y + (Math.random() - 0.5) * 4,
+      (Math.random() - 0.5) * 15, (Math.random() - 0.5) * 15 + 10,
+      0.15 + Math.random() * 0.15,
+      1 + Math.random() * 1.5,
+      color,
+      { gravity: 0, drag: 4, glow: true }
+    );
+  }
+
+  /* 死亡爆炸特效: 光环 + 火花 + 粒子 */
+  function deathExplosion(x, y, color, sz) {
+    burstRing(x, y, color, sz || 50);
+    burstSpark(x, y, color, 12, 160);
+    burst(x, y, '#fff', 5, 80);
+    burstGlow(x, y, color, 4, 40);
+  }
+
+  /* 炮口闪光 */
+  function muzzleFlash(x, y, color) {
+    burstRing(x, y, color, 22);
+    burstSpark(x, y, color, 5, 70);
+    burstGlow(x, y, '#fff', 2, 25);
+  }
+
+  /* 连击火花 (从屏幕边缘飞入) */
+  function comboSpark(W, H, combo) {
+    const n = Math.min(5, Math.floor(combo / 3));
+    for (let i = 0; i < n; i++) {
+      const side = Math.random() < 0.5;
+      const x = side ? (Math.random() < 0.5 ? 0 : W) : Math.random() * W;
+      const y = side ? Math.random() * H * 0.6 : (Math.random() < 0.5 ? 0 : H * 0.5);
+      const vx = (W / 2 - x) * (0.4 + Math.random() * 0.4);
+      const vy = (H / 2 - y) * (0.4 + Math.random() * 0.4);
+      makeParticle('glow', x, y, vx, vy,
+        0.5 + Math.random() * 0.3,
+    3 + Math.random() * 3,
+        '#ffd166',
+        { gravity: 0, drag: 1.8, glow: true }
+      );
+    }
+  }
+
+  function updateParts(dt) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.t += dt;
+      if (p.t > p.life) { parts.splice(i, 1); continue; }
+
+      if (p.drag > 0) {
+        p.vx *= (1 - p.drag * dt);
+        p.vy *= (1 - p.drag * dt);
+      }
+      p.vy += p.gravity * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      if (p.type === 'spark') {
+        /* 每帧额外拖 2 个拖尾粒子 */
+        if (Math.random() < 0.4) {
+          makeParticle('circle', p.x, p.y, 0, 0,
+            0.12, p.r * 0.5, p.color,
+            { gravity: 0, drag: 0, startAlpha: 0.4 }
+          );
+        }
+      }
+    }
+  }
+
+  function drawParts(c) {
+    for (const p of parts) {
+      const progress = p.t / p.life;
+      const alpha = p.startAlpha * (1 - progress);
+      c.globalAlpha = alpha;
+
+      if (p.glow) {
+        c.save();
+        c.shadowColor = p.color;
+        c.shadowBlur = p.r * 3;
+      }
+
+      switch (p.type) {
+        case 'circle':
+          c.fillStyle = p.color;
+          c.beginPath();
+          c.arc(p.x, p.y, p.r * (1 - progress * 0.5), 0, Math.PI * 2);
+          c.fill();
+          break;
+
+        case 'spark': {
+          const len = Math.min(12, Math.sqrt(p.vx * p.vx + p.vy * p.vy) * 0.04);
+          const angle = Math.atan2(p.vy, p.vx);
+          c.save();
+          c.translate(p.x, p.y);
+          c.rotate(angle);
+          c.fillStyle = p.color;
+          c.beginPath();
+          c.ellipse(0, 0, len + p.r, p.r * 0.5, 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+          break;
+        }
+
+        case 'ring': {
+          const r = p.maxR * progress;
+          c.strokeStyle = p.color;
+          c.lineWidth = Math.max(0.5, 4 * (1 - progress));
+          c.beginPath();
+          c.arc(p.x, p.y, r, 0, Math.PI * 2);
+          c.stroke();
+          /* 内圈白环 */
+          c.strokeStyle = '#fff';
+          c.lineWidth = Math.max(0.3, 1.5 * (1 - progress));
+          c.beginPath();
+          c.arc(p.x, p.y, r * 0.75, 0, Math.PI * 2);
+          c.stroke();
+          break;
+        }
+
+        case 'glow':
+          c.fillStyle = p.color;
+          c.beginPath();
+          c.arc(p.x, p.y, p.r * (1 - progress * 0.3), 0, Math.PI * 2);
+          c.fill();
+          break;
+      }
+
+      if (p.glow) c.restore();
+    }
+    c.globalAlpha = 1;
+  }
+
+  window.Sfx = {
+    SFX, setMute(v) { muted = v; }, isMute: () => muted,
+    burst, burstSpark, burstRing, burstGlow,
+    sparkTrail, deathExplosion, muzzleFlash, comboSpark,
+    updateParts, drawParts,
+  };
+  window.SFX = SFX;
+})();
+
+/* ---------- 粒子层：setInterval 驱动（内嵌浏览器不跑 rAF，这里不能依赖它） ---------- */
+let FX = null;
+function fxResize() {
+  if (!FX) return;
+  FX.W = window.innerWidth || 1280; FX.H = window.innerHeight || 800;
+  FX.c.width = FX.W; FX.c.height = FX.H;
+}
+function fxInit() {
+  const c = $('fx');
+  if (!c || !c.getContext) return;
+  FX = { c: c, x: c.getContext('2d'), W: 0, H: 0 };
+  fxResize();
+  if (window.addEventListener) window.addEventListener('resize', fxResize);
+  setInterval(fxTick, 33);
+}
+function fxTick() {
+  if (!FX) return;
+  const S = window.Sfx;
+  S.updateParts(0.033);
+  FX.x.clearRect(0, 0, FX.W, FX.H);
+  S.drawParts(FX.x);
+}
+function centerOf(el) {
+  const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+  if (r && (r.width || r.height)) return [r.left + r.width / 2, r.top + r.height / 2];
+  return [(FX ? FX.W : 1280) / 2, (FX ? FX.H : 800) / 2];
+}
+function boomAt(el, color, n, ring) {
+  if (!window.Sfx) return;
+  const p = centerOf(el);
+  window.Sfx.burst(p[0], p[1], color, n || 12, 130);
+  if (ring !== false) window.Sfx.burstRing(p[0], p[1], color, 46);
+}
+function glowAt(el, color, n) {
+  if (!window.Sfx) return;
+  const p = centerOf(el);
+  window.Sfx.burstGlow(p[0], p[1], color, n || 8, 55);
+}
+
+/* ---------- 静音开关（本机记住） ---------- */
+const MUTE_KEY = 'brain_muted';
+function swSound() {
+  const b = $('sw-sound');
+  try { window.Sfx.setMute(localStorage.getItem(MUTE_KEY) === '1'); } catch (e) { }
+  const paint = () => {
+    if (!b) return;
+    const m = window.Sfx.isMute();
+    b.textContent = m ? '🔇 静音了' : '🔊 有声音';
+    b.className = 'switch' + (m ? '' : ' on');
+  };
+  if (b) b.onclick = () => {
+    window.Sfx.setMute(!window.Sfx.isMute());
+    try { localStorage.setItem(MUTE_KEY, window.Sfx.isMute() ? '1' : '0'); } catch (e) { }
+    if (!window.Sfx.isMute()) window.SFX.correct();
+    paint();
+  };
+  paint();
+}
+
+/* ---------- 归一化分数 / 星星 / 本机纪录 ---------- */
+const USER_KEY = 'mathguard_current_user';
+const BRAIN_KEY = 'mathguard_brain_scores';
+const STAR_T = [780, 520, 260];
+function userName() {
+  try { return localStorage.getItem(USER_KEY) || 'Pax'; } catch (e) { return 'Pax'; }
+}
+/* steps 做对数 / tries 错次 / combo 最高连击 / hints 求助 / expected 本题应有步数 */
+function normScore(steps, tries, combo, hints, expected) {
+  if (!steps) return 0;
+  const acc = steps / (steps + (tries || 0));
+  const prog = Math.min(1, steps / Math.max(1, expected || steps));
+  const cb = Math.min(1, (combo || 0) / 8);
+  let s = 1000 * (0.55 * acc + 0.25 * prog + 0.20 * cb);
+  for (let i = 0; i < (hints || 0); i++) s *= 0.9;
+  return Math.max(0, Math.round(s));
+}
+const starsFor = sc => sc >= STAR_T[0] ? 3 : sc >= STAR_T[1] ? 2 : sc >= STAR_T[2] ? 1 : 0;
+const starTxt = n => '⭐'.repeat(n) + '☆'.repeat(Math.max(0, 3 - n));
+/* 孩子说"星星一直是 0，不知道怎么才给星"——把线写在他看得见的地方 */
+const STAR_LINE = '给星线：⭐ ' + STAR_T[2] + ' 分　⭐⭐ ' + STAR_T[1] + '　⭐⭐⭐ ' + STAR_T[0] + '（按一次求助打九折）';
+function starLine(sc) {
+  const need = sc >= STAR_T[0] ? 0 : sc >= STAR_T[1] ? STAR_T[0] - sc : sc >= STAR_T[2] ? STAR_T[1] - sc : STAR_T[2] - sc;
+  return need ? '再高一颗星还差 <b>' + need + '</b> 分。' + STAR_LINE : '这已经是最高档的三星了 🎉';
+}
+function allRecs() {
+  try { return JSON.parse(localStorage.getItem(BRAIN_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function recOf(gid) {
+  const all = allRecs(), u = userName();
+  const g = all[u] && all[u][gid];
+  return g || { best: 0, stars: 0, plays: 0, bestCombo: 0 };
+}
+function saveRun(gid, sc, stars, combo) {
+  const all = allRecs(), u = userName();
+  all[u] = all[u] || {};
+  const g = all[u][gid] || { best: 0, stars: 0, plays: 0, bestCombo: 0 };
+  const isNew = sc > (g.best || 0);
+  g.best = Math.max(g.best || 0, sc);
+  g.stars = Math.max(g.stars || 0, stars);
+  g.bestCombo = Math.max(g.bestCombo || 0, combo || 0);
+  g.plays = (g.plays || 0) + 1;
+  g.last = sc;
+  all[u][gid] = g;
+  try { localStorage.setItem(BRAIN_KEY, JSON.stringify(all)); } catch (e) { }
+  return { isNew: isNew, best: g.best, plays: g.plays };
+}
+/* 顶栏：谁在玩 + 这个游戏的本机最佳 */
+function paintTop(gid) {
+  const w = $('who'), r = $('st-best');
+  if (w) w.textContent = '👧 ' + userName();
+  if (r) { const g = recOf(gid); r.textContent = '🥇 最佳 ' + g.best + ' ' + starTxt(g.stars) + ' · 三星 ' + STAR_T[0] + ' 分'; }
+}
+
+/* ---------- 单位（玩法）按钮条 ---------- */
+function unitBar(units, onPick) {
+  const box = $('units');
+  if (!box) return;
+  box.innerHTML = '';
+  units.forEach((u, i) => {
+    const b = document.createElement('span');
+    b.className = 'unit' + (i === 0 ? ' sel' : '');
+    b.textContent = u.label;
+    b.onclick = () => {
+      Array.prototype.slice.call(box.children).forEach(c => { c.className = 'unit'; });
+      b.className = 'unit sel';
+      onPick(i);
+    };
+    box.appendChild(b);
+  });
+}
+function selectUnit(i) {
+  const box = $('units'); if (!box) return;
+  Array.prototype.slice.call(box.children).forEach((c, k) => { c.className = 'unit' + (k === i ? ' sel' : ''); });
+}
+/* ---------- 计时条（只有注意力类三页会用到） ---------- */
+function clockOn(getT0) {
+  const el = $('st-time');
+  if (el) setInterval(() => { el.textContent = '⏱ ' + mmss(Date.now() - getT0()); }, 1000);
+}
+/* ===== BASE-JS END ===== */
+
+
+/* ==================== 线索板 ==================== */
+const PEOPLE = ['小红', '小明', '小刚', '小美', '小力', '小芳', '小杰', '小琳'];
+const ITEMS = [
+  { w: '皮球', e: '🏀' }, { w: '足球', e: '⚽' }, { w: '故事书', e: '📚' }, { w: '书包', e: '🎒' },
+  { w: '画板', e: '🎨' }, { w: '积木', e: '🧩' }, { w: '自行车', e: '🚲' }, { w: '玩具熊', e: '🧸' },
+];
+const UNITS = [
+  { label: '① 三人三样', badge: 'easy', n: 3, mode: 'grid' },
+  { label: '② 四人四样', badge: 'medium', n: 4, mode: 'grid' },
+  { label: '③ 哪句一定对', badge: 'hard', n: 3, mode: 'must' },
+];
+const QS = 3;
+
+let S = { unit: 0, q: null, idx: 0, tries: 0, hints: 0, combo: 0, bestCombo: 0, done: false, lock: 0, t0: 0, picked: -1 };
+
+/* ---- 场景：n 个人各拿一件，互不相同 ---- */
+function allPerms(list) {
+  const out = [];
+  (function go(arr, rest) {
+    if (!rest.length) { out.push(arr); return; }
+    for (let i = 0; i < rest.length; i++) go(arr.concat([rest[i]]), rest.slice(0, i).concat(rest.slice(i + 1)));
+  })([], list.slice());
+  return out;
+}
+function fits(sol, c) { return c.not ? sol[c.i] !== c.item : sol[c.i] === c.item; }
+function clueTxt(c, ppl) {
+  if (c.not) return ppl[c.i] + ' 拿的<b>不是</b>' + c.item.w;
+  return c.k % 2 ? '拿' + c.item.w + '的是<b>' + ppl[c.i] + '</b>' : ppl[c.i] + ' 拿的<b>就是</b>' + c.item.w;
+}
+/* 从"全都可能"开始，一条条加线索，直到剩下 target 种排法。
+   砍得多的线索更容易被选中，但不是必选——这样线索里会混进"不是"那种，得靠排除。 */
+function genClues(m, target, maxN) {
+  const pool = [];
+  for (let i = 0; i < m.n; i++) for (let k = 0; k < m.n; k++) {
+    const is = m.truth[i] === m.its[k];
+    pool.push({ i, k, not: !is, item: m.its[k] });
+  }
+  let sols = allPerms(m.its);
+  const out = [];
+  let guard = 0;
+  while (sols.length > target && out.length < maxN && guard++ < 60) {
+    const eff = [];
+    for (const c of pool) {
+      if (c.used) continue;
+      const n2 = sols.filter(s => fits(s, c)).length;
+      if (n2 < sols.length) eff.push({ c, n2 });
+    }
+    if (!eff.length) break;
+    let tot = 0;
+    eff.forEach(e => { tot += 1 / (e.n2 + 1); });
+    let r = Math.random() * tot, sel = eff[eff.length - 1];
+    for (const e of eff) { r -= 1 / (e.n2 + 1); if (r <= 0) { sel = e; break; } }
+    sel.c.used = 1;
+    out.push(sel.c);
+    sols = sols.filter(s => fits(s, sel.c));
+  }
+  return { clues: out, sols };
+}
+function makeQ(n, target, maxN) {
+  for (let g = 0; g < 80; g++) {
+    const ppl = shuffle(PEOPLE.slice()).slice(0, n);
+    const its = shuffle(ITEMS.slice()).slice(0, n);
+    const truth = shuffle(its.slice());
+    const m = { n, ppl, its, truth };
+    const r = genClues(m, target, maxN);
+    if (!r.clues.length) continue;
+    const negs = r.clues.filter(c => c.not).length;
+    if (target === 1) {
+      if (r.sols.length !== 1) continue;
+      if (r.clues.length < n || negs < 2) continue;   /* 全是"谁拿什么"的抄写题不算 */
+    } else {
+      if (r.sols.length < 2 || r.sols.length > target) continue;
+      if (r.clues.length < 2) continue;
+    }
+    const clues = shuffle(r.clues.slice());
+    clues.forEach((c, i) => { c.no = i + 1; c.txt = clueTxt(c, ppl); });
+    m.clues = clues;
+    m.sols = r.sols;
+    return m;
+  }
+  return null;
+}
+/* 直接说到 (i,k) 的那条线索，用来在答错时引证据 */
+function clueAbout(m, i, k) {
+  return m.clues.filter(c => c.i === i && c.k === k)[0] || null;
+}
+
+function buildKind(kind) {
+  const u = UNITS[Number(kind)] || UNITS[0];
+  return u.mode === 'grid' ? buildGrid(u) : buildMust(u);
+}
+
+/* ---- ①② 填线索板 ---- */
+function sceneKey(m) { return m.ppl.join('|') + '#' + m.its.map(x => x.w).join('|') + '#' + m.truth.map(x => x.w).join('|'); }
+function makeFresh(n, target, maxN, used) {
+  for (let g = 0; g < 40; g++) {
+    const m = makeQ(n, target, maxN);
+    if (!m) continue;
+    const k = sceneKey(m);
+    if (used[k]) continue;
+    used[k] = 1;
+    return m;
+  }
+  return null;
+}
+function buildGrid(u) {
+  const steps = [], used = {};
+  for (let s = 0; s < QS; s++) {
+    const m = makeFresh(u.n, 1, u.n + 2, used);
+    if (!m) return null;
+    const marks = {};
+    steps.push({
+      kind: 'grid', m, marks, n: m.n,
+      ask: '第 ' + (s + 1) + '/' + QS + ' 问 · ' + m.ppl.join('、') + ' 各拿一样东西，<b>每人一样、互不重复</b>。'
+        + '把线索填到板子上：每行每列最后只留一个 ✓。',
+    });
+  }
+  return {
+    mode: 'grid', badge: u.badge, steps, n: u.n,
+    note: '<b>先划掉不可能的</b>：线索说"不是"，就在那一格打 ×；一行里只剩一个没划掉，那个就是 ✓。',
+  };
+}
+
+/* ---- ③ 线索不够定死，问哪句一定对 ---- */
+function buildMust(u) {
+  const steps = [], used = {};
+  for (let s = 0; s < QS; s++) {
+    let step = null, guard = 0;
+    while (!step && guard++ < 120) {
+      const tg = ri(2, 3);
+      const m = makeFresh(u.n, tg, u.n + 1, used);
+      if (!m) continue;
+      /* 逐格数：这一格在几种可能里成立 */
+      const yes = [], no = [], unk = [];
+      for (let i = 0; i < m.n; i++) for (let k = 0; k < m.n; k++) {
+        const cnt = m.sols.filter(sol => sol[i] === m.its[k]).length;
+        if (cnt === m.sols.length) yes.push({ i, k, txt: m.ppl[i] + ' 拿的是' + m.its[k].w });
+        else if (cnt === 0) no.push({ i, k, txt: m.ppl[i] + ' 拿的不是' + m.its[k].w });
+        else {
+          /* 说不准的格子，肯定、否定两种说法都能当陷阱。
+             早先只给肯定句，结果"带不是的那句"永远是答案，不用想就能点。 */
+          unk.push({ i, k, txt: m.ppl[i] + ' 拿的是' + m.its[k].w });
+          unk.push({ i, k, txt: m.ppl[i] + ' 拿的不是' + m.its[k].w });
+        }
+      }
+      /* 线索直接点过名的格子不能当答案：那样"照着线索找同一句"就能点中 */
+      const told = {};
+      m.clues.forEach(c => { told[c.i + '|' + c.k] = 1; });
+      const sure = yes.concat(no).filter(o => !told[o.i + '|' + o.k]);
+      if (!sure.length || unk.length < 3) continue;
+      const isNeg = t => t.indexOf('不是') >= 0;
+      /* 陷阱里必须混进一句带"不是"的：这样"看到不是就点"会点错，
+         而正确答案自己带不带"不是"也就没规律了。 */
+      let T = null, chosen = null;
+      for (let a = 0; a < 24 && !chosen; a++) {
+        const cand = pick(sure);
+        const seen = { [cand.txt]: 1 }, cellUsed = {}, draw = [];
+        for (const c of shuffle(unk.slice())) {
+          const ck = c.i + '|' + c.k;
+          if (seen[c.txt] || cellUsed[ck]) continue;
+          seen[c.txt] = 1; cellUsed[ck] = 1; draw.push(c);
+          if (draw.length === 3) break;
+        }
+        if (draw.length < 3) continue;
+        const negTrap = draw.filter(o => isNeg(o.txt)).length;
+        /* 四句里"带不是的"既不能一句都没有（那"拿的是"就成了唯一答案），
+           也不能恰好只剩一句不带 —— 只要"是不是"能圈出一句，这题就不用想了 */
+        if (negTrap === 0) continue;
+        if (!isNeg(cand.txt) && negTrap === 3) continue;
+        T = cand; chosen = draw;
+      }
+      if (!chosen) continue;
+      const list = shuffle([T].concat(chosen).map(c => ({ t: c.txt.replace(/<\/?b>/g, ''), ok: false, c })));
+      list.forEach(o => { if (o.c === T) o.ok = true; });
+      let oi = list.findIndex(o => o.ok), g2 = 0;
+      while (steps.length && oi === steps[steps.length - 1].okIdx && g2++ < 10) { shuffle(list); oi = list.findIndex(o => o.ok); }
+      const why = '把 ' + m.sols.length + ' 种拿法一种一种摆出来，' + T.txt.replace(/<\/?b>/g, '')
+        + ' 每一种都成立 —— 所以只有这句一定对。';
+      list.forEach((o, i) => { o.lab = labOf(i); o.why = o.ok ? why : ''; });
+      step = {
+        kind: 'must', m, marks: {}, n: m.n, opts: list, okIdx: oi,
+        expect: T.txt.replace(/<\/?b>/g, ''),
+        possible: m.sols.length,
+        ask: '第 ' + (s + 1) + '/' + QS + ' 问 · 线索只有这些，<b>还没法把 ' + m.n + ' 个人都定下来</b>。'
+          + '下面四句话，<b>哪一句一定对</b>？点它。',
+      };
+    }
+    if (!step) return null;
+    steps.push(step);
+  }
+  return {
+    mode: 'must', badge: u.badge, steps, n: u.n,
+    note: '先在板子上把划得掉的打 ×，看还剩几种拿法，再一句一句去对。<b>"一定对"= 每一种可能里都成立</b>，不是"我看着像"。',
+  };
+}
+
+/* ==================== 渲染 ==================== */
+function paintGrid(st) {
+  const m = st.m, box = $('cgrid');
+  box.innerHTML = '';
+  const cs = m.n === 3 ? 72 : 62;
+  box.style.gridTemplateColumns = '64px repeat(' + m.n + ', ' + cs + 'px)';
+  const corner = document.createElement('div');
+  corner.className = 'hd corner'; corner.style.height = cs + 'px';
+  box.appendChild(corner);
+  m.its.forEach(it => {
+    const h = document.createElement('div');
+    h.className = 'hd'; h.style.height = cs + 'px';
+    const e = document.createElement('div'); e.className = 'e'; e.textContent = it.e;
+    const w = document.createElement('div'); w.textContent = it.w;
+    h.appendChild(e); h.appendChild(w);
+    box.appendChild(h);
+  });
+  for (let i = 0; i < m.n; i++) {
+    const rh = document.createElement('div');
+    rh.className = 'hd row'; rh.style.height = cs + 'px';
+    rh.textContent = m.ppl[i];
+    box.appendChild(rh);
+    for (let k = 0; k < m.n; k++) {
+      const c = document.createElement('div');
+      const v = st.marks[i + ',' + k] || 0;
+      c.className = 'cc' + (v === 1 ? ' y' : v === 2 ? ' n' : '');
+      c.style.width = c.style.height = cs + 'px';
+      c.textContent = v === 1 ? '✓' : v === 2 ? '×' : '';
+      c.onclick = () => tapCell(i, k);
+      box.appendChild(c);
+    }
+  }
+}
+function paintClues(m) {
+  $('clues').innerHTML = '';
+  m.clues.forEach(c => {
+    const li = document.createElement('li');
+    li.innerHTML = '<b>线索 ' + c.no + '</b> · ' + c.txt;
+    $('clues').appendChild(li);
+  });
+}
+function paintStmt(st) {
+  $('optrow').innerHTML = '';
+  st.opts.forEach((o, i) => {
+    const b = document.createElement('div'); b.className = 'opt';
+    const sp = document.createElement('span'); sp.textContent = o.t;
+    b.appendChild(sp); b.onclick = () => chooseStmt(i);
+    $('optrow').appendChild(b);
+  });
+  keyOpts($('optrow'));
+}
+function render() {
+  const q = S.q, st = cur();
+  $('kind-badge').className = 'badge ' + q.badge;
+  $('kind-badge').textContent = { easy: '第一档', medium: '第二档', hard: '第三档' }[q.badge];
+  $('hint').innerHTML = q.note;
+  $('breakdown').innerHTML = '';
+  $('tip').textContent = '';
+  $('optrow').innerHTML = '';
+  S.picked = -1;
+  if (!st) return;
+  $('ask').innerHTML = st.ask;
+  paintClues(st.m);
+  paintGrid(st);
+  $('btn-check').className = st.kind === 'grid' ? 'switch' : 'switch r-hide';
+  if (st.kind === 'must') paintStmt(st);
+  $('legend').textContent = st.kind === 'grid'
+    ? '竖着是' + st.m.its.map(x => x.w).join('、') + '；横着是' + st.m.ppl.join('、') + '。格子点一下是 ✓，再点一下才是 ×。'
+    : '这块板子当草稿用：把划得掉的先打 ×，看看还剩几种拿法。';
+  updateHud();
+}
+function cur() { return S.q ? S.q.steps[S.idx] : null; }
+
+/* ==================== 作答 ==================== */
+function feedbackRight(st, where) {
+  S.idx++; S.combo++; S.bestCombo = Math.max(S.bestCombo, S.combo);
+  window.SFX && window.SFX.correct(); boomAt(where || $('ask'), '#4ade80', 12);
+  const okOpt = st.opts && st.opts.find(o => o.ok);
+  $('breakdown').innerHTML = '<b>排到底了</b> · ' + ((okOpt && okOpt.why) || stSummary(st.m));
+  afterStep();
+}
+function stSummary(m) {
+  return m.ppl.map((p, i) => p + ' 拿' + m.truth[i].w).join('，') + '。';
+}
+function feedbackWrong(msg, where) {
+  S.tries++; S.combo = 0; window.SFX && window.SFX.wrong(); jq(where || $('ask'), 'shake');
+  $('tip').textContent = msg;
+  updateHud();
+}
+function tapCell(i, k) {
+  const st = cur(); if (!st || S.done || S.lock) return;
+  const key = i + ',' + k;
+  const v = st.marks[key] || 0;
+  st.marks[key] = v === 0 ? 1 : v === 1 ? 2 : 0;
+  if (!S.q._tapped && st.kind === 'grid') {
+    S.q._tapped = 1;
+    $('tip').textContent = '记住这个顺序：点一下是 ✓，再点一下才是 ×，第三下清空。';
+  }
+  window.SFX && window.SFX.shot();
+  paintGrid(st);
+}
+function checkGrid() {
+  const st = cur(); if (!st || st.kind !== 'grid' || S.lock || S.done) return;
+  const m = st.m, n = m.n;
+  S.lock = 1; setTimeout(() => { S.lock = 0; }, 320);
+  const yesAt = [], rowCnt = [], colCnt = [];
+  for (let i = 0; i < n; i++) { rowCnt[i] = 0; colCnt[i] = 0; }
+  for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) {
+    if (st.marks[i + ',' + k] === 1) { yesAt.push([i, k]); rowCnt[i]++; colCnt[k]++; }
+  }
+  for (let i = 0; i < n; i++) if (rowCnt[i] === 0) {
+    feedbackWrong('第 ' + (i + 1) + ' 行（' + m.ppl[i] + '）还没有 ✓ —— 先看这一行的线索能划掉哪几个。', $('cgrid')); return;
+  }
+  for (let i = 0; i < n; i++) if (rowCnt[i] > 1) {
+    feedbackWrong(m.ppl[i] + ' 一行打了 ' + rowCnt[i] + ' 个 ✓，可每人只拿一样——留一个，其余改成 ×。', $('cgrid')); return;
+  }
+  for (let k = 0; k < n; k++) if (colCnt[k] > 1) {
+    feedbackWrong(m.its[k].w + ' 那一列有 ' + colCnt[k] + ' 个 ✓，东西只有一件，不能两个人都拿。', $('cgrid')); return;
+  }
+  const wrong = yesAt.filter(p => m.truth[p[0]] !== m.its[p[1]]);
+  if (!wrong.length) { feedbackRight(st, $('cgrid')); return; }
+  const w = wrong[0], c = clueAbout(m, w[0], w[1]);
+  let msg;
+  if (c) msg = '第 ' + (w[0] + 1) + ' 行第 ' + (w[1] + 1) + ' 列打了 ✓，可线索 ' + c.no + ' 说的正好是：' + c.txt.replace(/<\/?b>/g, '') + '。';
+  else msg = '第 ' + (w[0] + 1) + ' 行第 ' + (w[1] + 1) + ' 列打了 ✓，可 ' + m.ppl[w[0]] + ' 拿 ' + m.its[w[1]].w + ' 的话，有几条线索就摆不下了。';
+  feedbackWrong(msg, $('cgrid'));
+}
+function chooseStmt(i) {
+  if (S.lock || S.done) return;
+  const st = cur(); if (!st || st.kind !== 'must') return;
+  const o = st.opts[i]; if (!o) return;
+  S.lock = 1; setTimeout(() => { S.lock = 0; }, 320);
+  if (o.ok) { feedbackRight(st, $('optrow')); return; }
+  const m = st.m;
+  const cnt = m.sols.filter(sol => sol[o.c.i] === m.its[o.c.k]).length;
+  const says = o.t.indexOf('不是') >= 0;
+  let msg;
+  if (cnt === 0) msg = '这句说反了：' + m.ppl[o.c.i] + ' 拿的正好是 ' + m.its[o.c.k].w + '，每一种可能里都一样。';
+  else if (cnt === m.sols.length) msg = '这句其实每种可能都成立……（程序判它是对的，不该点错，回头告诉家长）';
+  else msg = '这句' + (says ? '' : '') + '说不准：' + m.ppl[o.c.i] + ' 拿 ' + m.its[o.c.k].w + ' 只在 ' + cnt + ' 种可能里成立，另外 ' + (m.sols.length - cnt) + ' 种里不是。';
+  feedbackWrong(msg, $('optrow'));
+}
+function afterStep() {
+  if (S.idx >= S.q.steps.length) { finish(); return; }
+  render();
+}
+function updateHud() {
+  const q = S.q;
+  $('st-done').textContent = '✅ ' + S.idx + '/' + q.steps.length;
+  $('st-combo').textContent = '🔥 连击 ' + S.combo;
+  $('st-try').textContent = '✋ 试错 ' + S.tries;
+  $('st-left').textContent = '第 ' + Math.min(S.idx + 1, q.steps.length) + ' 问';
+}
+function reveal() {
+  const st = cur(); if (!st) return;
+  S.hints++;
+  if (st.kind === 'grid') {
+    const c = st.m.clues[ri(0, st.m.clues.length - 1)];
+    $('tip').textContent = '拿线索 ' + c.no + ' 试：' + c.txt.replace(/<\/?b>/g, '') + '，这一行/列里能划掉 ' + (c.not ? '一格' : '一整行别的') + '。';
+  } else {
+    $('tip').textContent = '先在板子上把 × 打满，看看每一行还剩几格没划——剩两格的就是"说不准"，剩一格才是"一定对"。';
+  }
+  window.SFX && window.SFX.coin(); updateHud();
+}
+function showAll() {
+  const st = cur(); if (!st) return;
+  if (st.kind === 'grid') {
+    for (let i = 0; i < st.n; i++) for (let k = 0; k < st.n; k++) {
+      st.marks[i + ',' + k] = st.m.truth[i] === st.m.its[k] ? 1 : 2;
+    }
+    paintGrid(st);
+    $('tip').textContent = stSummary(st.m);
+  } else {
+    $('optrow').innerHTML = '';
+    st.opts.forEach(o => {
+      const b = document.createElement('div'); b.className = 'opt ' + (o.ok ? 'ok' : 'dim');
+      const sp = document.createElement('span'); sp.textContent = (o.ok ? '✔ ' : '') + o.t;
+      b.appendChild(sp); $('optrow').appendChild(b);
+    });
+  }
+}
+function finish() {
+  S.done = true;
+  updateHud();
+  S.score = normScore(S.idx, S.tries, S.bestCombo, S.hints, S.q.steps.length);
+  const stars = starsFor(S.score), rec = saveRun(GAME_ID, S.score, stars, S.bestCombo);
+  const r = $('result'); r.className = 'card hit';
+  r.innerHTML = '<div class="done-banner">' + starTxt(stars) + '</div>'
+    + '<div>本轮得分 <b>' + S.score + '</b>　' + (rec.isNew ? '🎉 新纪录！' : '最佳 ' + rec.best) + '</div>'
+    + '<div class="split"><span>试错 ' + S.tries + '</span><span>最高连击 ' + S.bestCombo + '</span><span>求助 ' + S.hints + '</span></div>'
+    + '<div class="sc">' + starLine(S.score) + '</div>';
+  window.SFX && window.SFX.coin(); boomAt(r, '#ffd166', 22); paintTop(GAME_ID);
+}
+function newRound() {
+  S.q = buildKind(String(S.unit));
+  if (!S.q) { toast('这轮没生成出来，再点一次换一轮', 'warn2'); return; }
+  S.idx = 0; S.tries = 0; S.hints = 0; S.combo = 0; S.bestCombo = 0; S.done = false; S.lock = 0; S.picked = -1;
+  S.t0 = Date.now();
+  $('result').className = 'card r-hide';
+  render();
+}
+
+/* ==================== 测试钩子 ==================== */
+function reset(q) {
+  S.q = q; S.idx = 0; S.tries = 0; S.hints = 0; S.combo = 0; S.bestCombo = 0; S.done = false; S.lock = 0; S.picked = -1;
+  q.steps.forEach(st => { st.marks = {}; });
+  render();
+}
+function solve(i) {
+  const st = S.q.steps[i]; if (!st) return;
+  S.lock = 0;
+  if (S.idx !== i) { S.idx = i; render(); }
+  if (st.kind === 'grid') {
+    for (let a = 0; a < st.n; a++) for (let b = 0; b < st.n; b++) st.marks[a + ',' + b] = 0;
+    st.m.truth.forEach((it, a) => { st.marks[a + ',' + st.m.its.indexOf(it)] = 1; });
+    paintGrid(st); checkGrid();
+  } else chooseStmt(st.okIdx);
+}
+function steps(q) { return q.steps; }
+/* 板子是草稿，线索是公共证据；答案不提前印在屏幕上，由 inv/clue.js 断言：
+   ① 一、二档线索筛完只剩一种排法 ② 三档只有一句在所有可能里成立 ③ 开局板子是空的 */
+function secrets(q, i) { return []; }
+function done() { return S.done; }
+const GAME_ID = 'clue';
+globalThis.__export && globalThis.__export({
+  GAME_ID, KINDS: UNITS.map((u, i) => String(i)), S, cur, buildKind, reset, solve, steps, secrets, done, reveal, showAll, newRound,
+  tapCell, checkGrid, chooseStmt, makeQ, allPerms, fits, PEOPLE, ITEMS, UNITS, QS,
+  fuzz: () => [
+    () => { const st = cur(); if (st) tapCell(ri(0, st.n - 1), ri(0, st.n - 1)); },
+    () => { const st = cur(); if (st && st.kind === 'grid') checkGrid(); },
+    () => { const st = cur(); if (st && st.kind === 'must') chooseStmt(ri(0, st.opts.length - 1)); },
+    () => reveal(), () => newRound(), () => { S.lock = 0; },
+  ],
+});
+
+if (!globalThis.__noauto) {
+  fxInit(); swSound(); paintTop(GAME_ID);
+  $('btn-new').onclick = () => { window.SFX.keyClick(); newRound(); };
+  $('btn-check').onclick = () => { window.SFX.keyClick(); checkGrid(); };
+  unitBar(UNITS, i => { S.unit = i; selectUnit(i); newRound(); });
+  clockOn(() => S.t0);
+  newRound();
+}
+
+/* ---------- 调试参数 ---------- */
+(function () {
+  const P = new URLSearchParams(location.search);
+  const sd = P.get('seed');
+  if (sd !== null) {
+    let x = Number(sd) | 0 || 1;
+    Math.random = () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; };
+  }
+  if (globalThis.__noauto) return;
+  const u = P.get('unit');
+  if (u !== null) { S.unit = Number(u); selectUnit(S.unit); }
+  newRound();
+  const f = P.get('fill');
+  if (f !== null) { const n = Number(f); for (let i = 0; i < n && S.idx < S.q.steps.length; i++) solve(S.idx); }
+  if (P.get('demo')) setInterval(() => { if (!S.done) solve(S.idx); else newRound(); }, 1400);
+  if (P.get('selftest')) {
+    const out = [];
+    let uniqBad = 0, clueBad = 0;
+    for (let t = 0; t < 60; t++) {
+      const m3 = makeQ(3, 1, 5), m4 = makeQ(4, 1, 6);
+      [m3, m4].forEach(m => {
+        if (!m) { uniqBad++; return; }
+        let sols = allPerms(m.its);
+        m.clues.forEach(c => { sols = sols.filter(s => fits(s, c)); });
+        if (sols.length !== 1) uniqBad++;
+        if (sols.length === 1 && sols[0].join() !== m.truth.join()) uniqBad++;
+        m.clues.forEach(c => { if (!fits(m.truth, c)) clueBad++; });
+      });
+    }
+    out.push('线索筛到最后只剩一种排法：' + (uniqBad ? '✗ 有 ' + uniqBad + ' 处不唯一' : '✓ 正常')
+      + (clueBad ? '（有线索和答案打架 ' + clueBad + ' 处）' : ''));
+    for (let k = 0; k < UNITS.length; k++) {
+      let bad = 0, sample = '';
+      for (let t = 0; t < 40; t++) {
+        const q = buildKind(String(k));
+        if (!q) { bad++; continue; }
+        if (!sample) sample = q.mode;
+        q.steps.forEach(st => {
+          if (st.kind === 'grid') {
+            if (st.m.clues.length < 2) bad++;
+            if (Object.keys(st.marks).length) bad++;
+          } else {
+            if (st.possible < 2) bad++;
+            if (st.opts.filter(o => o.ok).length !== 1) bad++;
+          }
+        });
+      }
+      out.push(UNITS[k].label + '：' + (bad ? '✗ 有问题 ' + bad + ' 处' : '✓ 正常') + '（' + sample + '）');
+    }
+    S.unit = u !== null ? Number(u) : 0;
+    $('ask').innerHTML = '<pre id="selftest">' + out.join('\n') + '\n（?selftest=1 的自检，正常玩不会出现）</pre>';
+  }
+})();
+</script>
+</body>
+</html>

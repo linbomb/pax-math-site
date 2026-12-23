@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数学守卫战 · 五年级上册（游戏 + 卷面练习 + 最强大脑）</title>
+<meta name="description" content="人教版五年级上册：数学守卫战游戏，按卷面标准做的竖式计算练习页、第五单元用字母表示数练习页，另有九个最强大脑小游戏和全部玩法的演示动图。">
+<style>
+  :root {
+    --site-bg: #f4f6fb;
+    --site-fg: #1f2430;
+    --site-accent: #2563eb;
+    --site-on-accent: #ffffff;
+    --site-surface: #ffffff;
+    --site-muted: #5b6478;
+    --site-border: #e6e9f2;
+    --site-font: "Noto Sans CJK SC", "WenQuanYi Micro Hei", system-ui, sans-serif;
+    --site-radius: 12px;
+    --site-space: 1;
+    --site-type: 1;
+    --site-motion: 1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: calc(22px * var(--site-space)) calc(18px * var(--site-space)) calc(40px * var(--site-space));
+    background: var(--site-bg); color: var(--site-fg); font-family: var(--site-font);
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: calc(22px * var(--site-type)); margin: 0 0 4px; }
+  .sub { color: var(--site-muted); font-size: calc(13px * var(--site-type)); margin-bottom: calc(18px * var(--site-space)); line-height: 1.6; }
+  h2.sect {
+    font-size: calc(15px * var(--site-type)); margin: calc(26px * var(--site-space)) 0 calc(10px * var(--site-space));
+    color: var(--site-muted); letter-spacing: 1px; font-weight: 700;
+  }
+  .go {
+    display: block; text-decoration: none; background: var(--site-accent); color: var(--site-on-accent);
+    font-size: calc(20px * var(--site-type)); font-weight: 700;
+    padding: calc(18px * var(--site-space)) calc(22px * var(--site-space));
+    border-radius: calc(var(--site-radius) + 2px);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, .28); margin-bottom: calc(22px * var(--site-space));
+    transition: transform calc(.18s * var(--site-motion)), box-shadow calc(.18s * var(--site-motion));
+  }
+  .go:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(37, 99, 235, .32); }
+  .go small { display: block; font-size: calc(13px * var(--site-type)); font-weight: 400; opacity: .9; margin-top: 4px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: calc(16px * var(--site-space)); }
+  .card {
+    background: var(--site-surface); border: 1px solid var(--site-border);
+    border-radius: var(--site-radius); padding: calc(12px * var(--site-space));
+    box-shadow: 0 2px 8px rgba(20, 30, 60, .08);
+    transition: transform calc(.16s * var(--site-motion)), box-shadow calc(.16s * var(--site-motion));
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(20, 30, 60, .12); }
+  .card h2 { font-size: calc(15px * var(--site-type)); margin: 2px 0 8px; }
+  .card p { font-size: calc(12.5px * var(--site-type)); color: var(--site-muted); margin: 8px 0 0; line-height: 1.7; }
+  .card img { width: 100%; display: block; border: 1px solid var(--site-border); border-radius: calc(var(--site-radius) - 4px); background: #fff; }
+  .card a.enter {
+    display: inline-block; margin-top: calc(10px * var(--site-space)); text-decoration: none;
+    font-size: calc(14px * var(--site-type)); font-weight: 700; color: var(--site-accent);
+    padding: calc(6px * var(--site-space)) calc(12px * var(--site-space));
+    border: 1px solid var(--site-border); border-radius: calc(var(--site-radius) - 4px); background: var(--site-surface);
+  }
+  .card a.enter:hover { border-color: var(--site-accent); }
+  /* 卡片里的直达链接（自动演示、直接开某一题） */
+  .card .links { margin-top: calc(8px * var(--site-space)); display: flex; flex-wrap: wrap; gap: 6px; }
+  .card .links a {
+    font-size: calc(11.5px * var(--site-type)); color: var(--site-muted); text-decoration: none;
+    border: 1px solid var(--site-border); border-radius: 999px; padding: 2px 9px; background: #fafbff;
+  }
+  .card .links a:hover { color: var(--site-accent); border-color: var(--site-accent); }
+  .badge { display: inline-block; font-size: calc(11.5px * var(--site-type)); color: var(--site-muted);
+    border: 1px solid var(--site-border); border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
+  .tip { margin-top: calc(22px * var(--site-space)); font-size: calc(12.5px * var(--site-type)); color: var(--site-muted); line-height: 1.9; }
+  code { background: #e9edf7; padding: 1px 6px; border-radius: 5px; }
+  @media (prefers-reduced-motion: reduce) {
+    .go, .card { transition: none; }
+    .go:hover, .card:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>数学守卫战 · 五年级上册</h1>
+  <!-- 玩法目录:BEGIN 这一段由 build.py 按 manifest.py 生成，别手改 -->
+  <div class="sub">一个站里有 14 种能玩的页面 + 20 张验收动图，清单和局域网预览是同一张表（manifest.py）。<br>进度存在每台电脑自己手里（浏览器本地），不需要注册；答错都不扣分，只给提示。</div>
+  <a class="go" href="game-landscape.html">🏰 数学守卫战 · 3D版<small>只保留 3D 版本。屏幕横过来最好，答对一题放一次技能，答错怪物继续往前走，不扣分。</small></a>
+  <h2 class="sect">按卷面标准练</h2>
+  <div class="cards">
+    <div class="card">
+      <h2>小数竖式<span class="badge">建议横屏</span></h2>
+      <p>进位、退位、横线、落位、移点、补 0 由系统标好，每一位数字自己写；写完自动对照卷面。题型：小数乘整数、小数乘小数、小数加减、除数是整数的小数除法、一个数除以小数、整数乘除复习。</p>
+      <a class="enter" href="paper-shushi.html">进入练习 →</a>
+      <div class="links"><a href="paper-shushi.html?unit=3&amp;seed=20">直接开一道除法：6.2 ÷ 5</a><a href="paper-shushi.html?unit=1&amp;seed=19">直接开一道乘法：0.85 × 0.32</a><a href="paper-shushi.html?unit=2&amp;seed=4">直接开一道减法：98 − 33.4</a></div>
+    </div>
+    <div class="card">
+      <h2>第五单元 用字母表示数<span class="badge">2026 秋新教材</span></h2>
+      <p>字母简写 → 式子表示什么 → 数量关系 → 看图列等式 → 化简 → 代入求值 → 等式的性质求未知数 → 找规律。求未知数只用等式性质，不教移项。</p>
+      <a class="enter" href="paper-equation.html">进入练习 →</a>
+      <div class="links"><a href="paper-equation.html?auto=1">自动演示：整题自己写一遍</a><a href="paper-equation.html?auto=1&amp;unit=7">自动演示：求未知数那一类</a></div>
+    </div>
+  </div>
+  <h2 class="sect">先看怎么写（Demo）</h2>
+  <div class="cards">
+    <div class="card">
+      <h2>竖式 Demo</h2>
+      <p>一步一步教你竖式怎么写，格子会提示该填哪一格；右上角能切单元、开关卷面模式。</p>
+      <a class="enter" href="demo-shushi.html">打开 →</a>
+      <div class="links"><a href="demo-shushi.html?unit=3&amp;seed=20">直接开一道除法</a><a href="demo-shushi.html?unit=1&amp;seed=19">直接开一道乘法</a></div>
+    </div>
+    <div class="card">
+      <h2>方程 Demo</h2>
+      <p>第五单元的逐步演示：每一步两边同时怎么变，选项和数值两种填法都有，还有严格模式和找错归因。</p>
+      <a class="enter" href="demo-equation.html">打开 →</a>
+      <div class="links"><a href="demo-equation.html?demo=1&amp;unit=3&amp;seed=7">自动演示：两步方程</a><a href="demo-equation.html?demo=1&amp;unit=3&amp;seed=11&amp;strict=1">自动演示：严格模式</a><a href="demo-equation.html?demo=1&amp;unit=4&amp;seed=3">自动演示：找错归因</a><a href="demo-equation.html?demo=1&amp;unit=1">自动演示：字母表示数 · 概念</a></div>
+    </div>
+  </div>
+  <h2 class="sect">最强大脑（空间 / 逻辑 / 注意）</h2>
+  <div class="cards">
+    <div class="card">
+      <h2>🧱 三视图搭积木<span class="badge">空间</span></h2>
+      <p>按正面、上面、左面三张视图把积木搭出来，对应五上第一单元《观察简单组合体》。</p>
+      <a class="enter" href="brain-view.html">打开 →</a>
+      <div class="links"><a href="brain-view.html?demo=1&amp;unit=0&amp;seed=5">自动演示</a></div>
+    </div>
+    <div class="card">
+      <h2>📦 展开图折骰子<span class="badge">空间</span></h2>
+      <p>从 11 种正方体展开图里判断能不能折起来、哪两个面相对。</p>
+      <a class="enter" href="brain-net.html">打开 →</a>
+      <div class="links"><a href="brain-net.html?demo=1&amp;unit=0&amp;seed=4">自动演示</a></div>
+    </div>
+    <div class="card">
+      <h2>🪞 镜像与旋转<span class="badge">空间</span></h2>
+      <p>看图判断镜子里 / 转过来之后长什么样，对应五上第四单元《图形的运动》。</p>
+      <a class="enter" href="brain-mirror.html">打开 →</a>
+      <div class="links"><a href="brain-mirror.html?demo=1&amp;unit=0&amp;seed=6">自动演示</a></div>
+    </div>
+    <div class="card">
+      <h2>🧩 图形数独<span class="badge">逻辑</span></h2>
+      <p>四格、六格图形数独，练的是行列排除。</p>
+      <a class="enter" href="brain-sudoku.html">打开 →</a>
+      <div class="links"><a href="brain-sudoku.html?demo=1&amp;unit=0&amp;seed=3">自动演示</a></div>
+    </div>
+    <div class="card">
+      <h2>⚖️ 天平比轻重<span class="badge">逻辑</span></h2>
+      <p>给几句「A 比 B 重」，推出谁最重谁最轻，练传递推理。</p>
+      <a class="enter" href="brain-balance.html">打开 →</a>
+      <div class="links"><a href="brain-balance.html?demo=1&amp;unit=0&amp;seed=2">自动演示</a></div>
+    </div>
+    <div class="card">
+      <h2>📋 线索板推理<span class="badge">逻辑</span></h2>
+      <p>几条线索列表打勾打叉，推出每个人做了什么、住哪儿。</p>
+      <a class="enter" href="brain-clue.html">打开 →</a>
+      <div class="links"><a href="brain-clue.html?demo=1&amp;unit=0&amp;seed=7">自动演示</a></div>
+    </div>
+    <div class="card">
+      <h2>🎯 算式舒尔特<span class="badge">注意</span></h2>
+      <p>在格子里按得数大小依次点，练视觉搜索和专注。</p>
+      <a class="enter" href="brain-schulte.html">打开 →</a>
+      <div class="links"><a href="brain-schulte.html?demo=1&amp;unit=0&amp;seed=5">自动演示</a></div>
+    </div>
+    <div class="card">
+      <h2>🎨 颜色字<span class="badge">注意</span></h2>
+      <p>字的意思和字的颜色打架，看大字上方那颗胶囊说的答，练压住冲动。</p>
+      <a class="enter" href="brain-stroop.html">打开 →</a>
+      <div class="links"><a href="brain-stroop.html?demo=1&amp;unit=0&amp;seed=5">自动演示</a></div>
+    </div>
+    <div class="card">
+      <h2>⚡ 闪现记忆<span class="badge">注意</span></h2>
+      <p>图案亮一小会儿就消失，凭瞬时记忆原样点回来；同一闪点错两格会重新亮一遍，挨个格子试是试不出来的。</p>
+      <a class="enter" href="brain-flash.html">打开 →</a>
+      <div class="links"><a href="brain-flash.html?demo=1&amp;unit=0&amp;seed=5">自动演示</a></div>
+    </div>
+  </div>
+  <p class="tip">九个都是单个文件，点开就能玩；星星和最佳成绩只存在这台电脑自己手里，不上传。</p>
+  <h2 class="sect">验收动图 · 竖式怎么写</h2>
+  <div class="cards">
+    <div class="card">
+      <h2>除法：6.2 ÷ 5 = 1.24</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-chufa.gif" alt="除法：6.2 ÷ 5 = 1.24">
+      <p>商 → 积 → 横线 → 差 → 落位一层层怎么走，以及被除数末尾添 0 继续除。</p>
+    </div>
+    <div class="card">
+      <h2>乘法：0.85 × 0.32 = 0.272</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-chengfa.gif" alt="乘法：0.85 × 0.32 = 0.272">
+      <p>末位对齐（不是小数点对齐）→ 写两层部分积 → 数出 4 位小数先点小数点 → 再划掉末尾的 0 → 得数补回横式。</p>
+    </div>
+    <div class="card">
+      <h2>减法：98 − 33.4 = 64.6</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-jiajian.gif" alt="减法：98 − 33.4 = 64.6">
+      <p>整数减小数先补 .0 把数位对齐；退位点 ● 标在借走的那一位上，差写在同一列。</p>
+    </div>
+  </div>
+  <h2 class="sect">验收动图 · 第五单元怎么写</h2>
+  <div class="cards">
+    <div class="card">
+      <h2>方程 Demo 完整一局</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-equation.gif" alt="方程 Demo 完整一局">
+      <p>逐步演示那一版：每一步两边同时怎么变，选项题和数字题都有。</p>
+    </div>
+    <div class="card">
+      <h2>方程 Demo · 严格模式</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-equation-strict.gif" alt="方程 Demo · 严格模式">
+      <p>格式不对就不算过：解：、等号对齐、x 的值不带单位，都得自己写对。</p>
+    </div>
+    <div class="card">
+      <h2>方程 Demo · 找错归因</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-equation-finderr.gif" alt="方程 Demo · 找错归因">
+      <p>给一段做错的过程，孩子自己指出错在第几步。</p>
+    </div>
+    <div class="card">
+      <h2>做题页 · 用等式的性质求未知数</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-paper-weizhishu.gif" alt="做题页 · 用等式的性质求未知数">
+      <p>第一行写「解：」，两边同减、同除一层层写下来，最后单独一行写 x 的值、不带单位。</p>
+    </div>
+    <div class="card">
+      <h2>做题页 · 代入求值</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-paper-daizhi.gif" alt="做题页 · 代入求值">
+      <p>先写式子，再把数代进去算，得数是具体数就不带字母、单位写在括号里。</p>
+    </div>
+    <div class="card">
+      <h2>做题页 · 看图列式（天平）</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-paper-kantu-tianping.gif" alt="做题页 · 看图列式（天平）">
+      <p>天平左右两盘一样重 → 用 x 表示未知那块 → 列出等式。</p>
+    </div>
+    <div class="card">
+      <h2>做题页 · 看图列式（线段图）</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-paper-kantu-xianduan.gif" alt="做题页 · 看图列式（线段图）">
+      <p>几条一样长的线段合起来是总长 → 每段长 x → 列出等式。</p>
+    </div>
+  </div>
+  <h2 class="sect">验收动图 · 最强大脑怎么玩</h2>
+  <div class="cards">
+    <div class="card">
+      <h2>三视图搭积木 · 看视图选方块</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-view-pick.gif" alt="三视图搭积木 · 看视图选方块">
+      <p>给三张视图，从候选里挑出对的那堆积木。</p>
+    </div>
+    <div class="card">
+      <h2>三视图搭积木 · 一格格搭上去</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-view-build.gif" alt="三视图搭积木 · 一格格搭上去">
+      <p>立体是一层一层长出来的，搭完再对着视图检查。</p>
+    </div>
+    <div class="card">
+      <h2>展开图折骰子</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-net.gif" alt="展开图折骰子">
+      <p>判断这张展开图能不能折成正方体、哪两面相对。</p>
+    </div>
+    <div class="card">
+      <h2>镜像与旋转</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-mirror.gif" alt="镜像与旋转">
+      <p>镜子里的样子、转 90° 之后的样子，从候选里选对的那个。</p>
+    </div>
+    <div class="card">
+      <h2>图形数独</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-sudoku.gif" alt="图形数独">
+      <p>每行每列不能重复，用排除法把空格填满。</p>
+    </div>
+    <div class="card">
+      <h2>天平比轻重</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-balance.gif" alt="天平比轻重">
+      <p>几句天平线索，推出最重和最轻的是谁。</p>
+    </div>
+    <div class="card">
+      <h2>线索板推理</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-clue.gif" alt="线索板推理">
+      <p>把线索一条条打在表格上，勾叉一填，答案自己浮出来。</p>
+    </div>
+    <div class="card">
+      <h2>算式舒尔特</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-schulte.gif" alt="算式舒尔特">
+      <p>按得数从小到大连着点，看谁找得快又不漏。</p>
+    </div>
+    <div class="card">
+      <h2>颜色字</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-stroop.gif" alt="颜色字">
+      <p>字义和颜色故意打架，只按颜色答。</p>
+    </div>
+    <div class="card">
+      <h2>闪现记忆</h2>
+      <img loading="lazy" decoding="async" src="assets/demo-flash.gif" alt="闪现记忆">
+      <p>图案亮一下就没了，凭刚才那一眼把它找回来。</p>
+    </div>
+  </div>
+  <!-- 玩法目录:END -->
+  <div class="tip">
+    动图里亮起来的就是当时按下的按钮，<code>⌫</code> 撤回一步、<code>💡</code> 求助会说这一格填几。<br>
+    练习页可以用键盘数字键，也可以点屏幕上的大按钮；每页右上角的「换一题」会换一道新题。<br>
+    这一页的玩法清单和项目根目录 <code>manifest.py</code> 是同一张表：局域网预览（<code>./launch.sh preview</code>）
+    和线上站点都从它生成，所以两边看到的玩法一定一样。
+  </div>
+</div>
+</body>
+</html>

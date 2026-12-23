@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>最强大脑 · 镜像与旋转</title>
+<style>
+/* ===== BASE-CSS START (do not edit per file — 由 ~/.cache/brain-check/inject.js 同步) ===== */
+/* 配色与手感沿用横屏版守卫战 / 方程 Demo，方便直接对比 */
+html, body {
+  height: 100%; margin: 0;
+  background: radial-gradient(900px 700px at 50% -10%, #1d3557 0%, #0f1b33 55%, #0a1226 100%);
+  color: #eaf2ff;
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  overflow: auto; user-select: none; touch-action: manipulation;
+  font-variant-numeric: tabular-nums; /* 全站的数字等宽：秒表、得分、进度不跳位 */
+}
+/* 数字统一字体栈（不依赖联网下载字体）：本机 Linux 命中 DejaVu Sans Mono（笔画粗、有真 Bold、0/6/8 清楚）；
+   Windows 命中 Cascadia Mono / Consolas（斜杠 0）；macOS 命中 Menlo。
+   注意不要把 Consolas/Monaco 放在最前：Linux 的 fontconfig 会把它们替换成 Noto Sans Mono CJK（细窄，孩子不好认）。
+   字号沿用原设计（格子 20px、输入条 22px），不改任何布局尺寸。 */
+:root { --numfont: 'DejaVu Sans Mono', 'Cascadia Mono', Consolas, Menlo, 'Liberation Mono', monospace; }
+#app { min-height: 100%; height: 100vh; display: flex; flex-direction: column; padding: 10px 12px; gap: 8px; box-sizing: border-box; }
+
+#topbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#topbar h1 { font-size: 16px; margin: 0 4px 0 0; color: #ffd166; white-space: nowrap; }
+.tag { font-size: 11px; padding: 3px 8px; border-radius: 8px; background: #16294a; color: #a0b4d0; border: 1px solid #2a4a7a; }
+.switch { font-size: 13px; padding: 7px 12px; border-radius: 8px; cursor: pointer; background: #16294a; border: 1px solid #2a4a7a; color: #a0b4d0; white-space: nowrap; }
+.switch.on { background: #1a4a2a; border-color: #2a6a3a; color: #4ade80; font-weight: 700; }
+.who { font-size: 12px; padding: 4px 9px; border-radius: 8px; background: rgba(255,255,255,.12); color: #fff; font-weight: 700; }
+
+#units { display: flex; gap: 6px; flex-wrap: wrap; }
+.unit { font-size: 14px; padding: 7px 13px; border-radius: 8px; cursor: pointer; background: #16294a; border: 1px solid #2a4a7a; color: #a0b4d0; white-space: nowrap; }
+.unit.sel { background: #2a5cbf; border-color: #4a7aff; color: #fff; font-weight: 700; }
+
+#main { flex: 1; display: flex; gap: 12px; min-height: 0; flex-wrap: nowrap; }
+#boardwrap { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+#panel { flex: 0 0 340px; min-width: 300px; display: flex; flex-direction: column; gap: 8px; }
+.card { background: rgba(16, 30, 55, 0.88); border: 1px solid #2a4a7a; border-radius: 12px; padding: 10px 12px; box-sizing: border-box; }
+/* 出题那张卡撑满左列、内容居中：以前画面挤在上面一条、下面半屏空白 */
+#boardwrap > .card:first-child { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
+#kind-badge { align-self: flex-start; }
+#kind-badge { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 8px; background: #4a3a1a; color: #fbbf24; border: 1px solid #6a5a2a; display: inline-block; margin-bottom: 8px; }
+
+/* 难度徽章 */
+.badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; display: inline-block; }
+.badge.easy { background: #1a4a2a; color: #4ade80; border: 1px solid #2a6a3a; }
+.badge.medium { background: #4a3a1a; color: #fbbf24; border: 1px solid #6a5a2a; }
+.badge.hard { background: #4a1a2a; color: #f87171; border: 1px solid #6a2a3a; }
+
+/* 题干 / 说明 / 反馈行 */
+.qtext { font-size: 16px; line-height: 1.7; }
+.qtext b { color: #ffd166; }
+#step-line { text-align: center; font-size: 16px; min-height: 26px; color: #cfe0ff; margin-top: 8px; }
+#step-line .warn { color: #fbbf24; }
+#step-line b { color: #ffd166; }
+#note { font-size: 11px; color: #7f93b3; text-align: center; line-height: 1.6; }
+
+/* 网格原语（数独 / 三视图 / 舒尔特 / 闪现 / 线索板 / 对称 都用） */
+#board { font-family: var(--numfont); } /* 格子里的数字/算式统一走 --numfont，字号沿用 .cell 的 20px */
+.grid { display: grid; gap: 4px; justify-content: start; }
+.cell { width: var(--cs, 68px); height: var(--cs, 68px); box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+  background: #10203c; border: 1px solid #24406a; border-radius: 8px; font-size: 22px; font-weight: 800; cursor: pointer; position: relative; }
+.cell.empty { background: #0c1730; }
+.cell.active { border-color: #4a7aff; box-shadow: 0 0 12px rgba(74,122,255,.7); animation: breathe 1.1s ease-in-out infinite; }
+.cell.done { border-color: #2a6a3a; background: rgba(74,222,128,.16); color: #4ade80; }
+.cell.ok { border-color: #2a6a3a; background: rgba(74,222,128,.22); color: #4ade80; }
+.cell.bad { border-color: #ff5c5c; background: rgba(255,92,92,.2); color: #ff9a9a; }
+.cell.pin::after { content: '★'; position: absolute; right: 3px; top: 1px; font-size: 10px; color: #ffd166; }
+.cell.fix { background: #1d2f52; color: #9fb6d8; cursor: default; }
+.cell.hint { box-shadow: inset 0 0 0 2px #38bdf8; }
+.box-r { border-right: 3px solid #4a7aff; }
+.box-b { border-bottom: 3px solid #4a7aff; }
+
+/* 选项 */
+.opt { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 12px 14px; font-size: 18px; font-weight: 700; min-height: 56px;
+  background: #1a2a4a; color: #eaf2ff; border: 1px solid #2a4a7a; border-radius: 10px; cursor: pointer; font-family: inherit; box-sizing: border-box; }
+.opt:active { transform: scale(.98); background: #3d6cb0; }
+.opt .lab { color: #7db3ff; margin-right: 7px; }
+.opt.ok { background: #1a4a2a; border-color: #4ade80; color: #d8ffe6; animation: landed .34s ease-out; }
+.opt.bad { background: #4a1a2a; border-color: #ff5c5c; color: #ffd6d6; animation: shake .3s; }
+.opt.dim { opacity: .45; }
+
+/* 数字键快捷键：页面给可点的选项按出现顺序打上 data-k，这里让按钮自己把"按几"标出来。
+   这枚键帽现在就是选项的名字（原来的 A/B/C/D 已去掉，一排上不该有两套号），
+   所以比原来做大一号，别再当成只是"这里能按键盘"的提示。 */
+.opt[data-k]::before { content: attr(data-k); display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto; vertical-align: middle; min-width: 26px; height: 26px; margin-right: 10px; box-sizing: border-box;
+  border: 1px solid #5b83c4; border-radius: 7px; background: rgba(74, 122, 255, .18); color: #cfe3ff;
+  font-size: 15px; font-weight: 800; }
+.fig[data-k] { position: relative; }
+.fig[data-k]::after { content: attr(data-k); position: absolute; right: 6px; top: 6px; width: 21px; height: 21px;
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  border: 1px solid #4a6fa8; border-radius: 6px; background: rgba(10, 18, 38, .9); color: #9fc2ff;
+  font-size: 13px; font-weight: 800; }
+/* 天平页的球也是"点一个"的选项：球右上角同样标数字 */
+.chip[data-k] { position: relative; }
+.chip[data-k]::after { content: attr(data-k); position: absolute; right: 1px; top: 1px; width: 17px; height: 17px;
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 5px;
+  border: 1px solid #4a6fa8; background: #0d1830; color: #9fc2ff; font-size: 11px; font-weight: 800; }
+
+/* 数字键盘 */
+#keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+/* 键盘上的按钮本身印的就是数字，别再叠一枚键帽（数字键 1..9 照样能按） */
+#keypad .opt[data-k]::before { content: none; }
+#keypad button { padding: 4px; font-size: 24px; font-weight: 700; background: #1a2a4a; color: #fff; border: 1px solid #2a4a7a;
+  border-radius: 8px; cursor: pointer; min-height: 56px; font-family: var(--numfont); }
+#keypad button:active { transform: scale(.96); background: #3d6cb0; }
+#keypad button.fn { background: #303a55; font-size: 16px; }
+#buf { font-family: var(--numfont); font-size: 22px; font-weight: 800; letter-spacing: 2px; color: #ffd166; min-height: 28px; text-align: center; }
+
+/* HUD / 结果 */
+#hud { display: flex; gap: 6px; flex-wrap: wrap; }
+.stat { font-size: 14px; font-weight: 700; padding: 6px 10px; background: #16294a; border-radius: 6px; }
+#result { text-align: center; }
+#result .big { font-size: 30px; letter-spacing: 4px; color: #ffd166; }
+#result .sc { font-size: 15px; color: #cfe0ff; margin-top: 4px; }
+#result .nr { font-size: 13px; font-weight: 800; color: #4ade80; margin-top: 4px; }
+.done-banner { margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: rgba(74,222,128,.14); border: 1px solid #2a6a3a; color: #b6ffca; font-size: 14px; font-weight: 700; }
+
+/* 规则块 */
+details#rules { font-size: 13px; color: #a8bcdd; background: rgba(16,30,55,.7); border: 1px solid #223a5e; border-radius: 8px; padding: 6px 10px; }
+details#rules summary { cursor: pointer; color: #ffd166; font-weight: 700; font-size: 14px; }
+details#rules li { margin: 3px 0; line-height: 1.55; }
+details#rules .no { color: #ff9a9a; }
+
+/* 吐司 + 粒子层 */
+#toast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%) scale(.9); z-index: 12; opacity: 0; pointer-events: none;
+  background: rgba(10,18,38,.96); border: 1px solid #2a4a7a; border-radius: 10px; padding: 8px 14px; font-size: 14px; font-weight: 700;
+  color: #eaf2ff; max-width: 74vw; transition: opacity .18s, transform .18s; }
+#toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+#toast.good { border-color: #2a6a3a; color: #b6ffca; }
+#toast.warn2 { border-color: #6a5a2a; color: #ffe08a; }
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 9; }
+
+/* 通用动画：答对「放大 + 发光」，答错抖动 */
+.hit { animation: landed .34s ease-out, glowp 1s ease-out; }
+@keyframes breathe { 0%,100% { box-shadow: 0 0 0 rgba(74,122,255,0) } 50% { box-shadow: 0 0 14px rgba(74,122,255,.85) } }
+@keyframes landed { 0% { transform: scale(.62); } 55% { transform: scale(1.28); } 100% { transform: scale(1); } }
+@keyframes glowp { 0% { box-shadow: 0 0 0 rgba(255,209,102,0) } 45% { box-shadow: 0 0 22px rgba(255,209,102,.95) } 100% { box-shadow: 0 0 0 rgba(255,209,102,0) } }
+@keyframes shake { 0%,100%{transform:none} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+.shake { animation: shake .3s; }
+.r-hide { display: none; }
+pre#selftest { font-size: 11px; color: #9fb6d8; white-space: pre-wrap; margin: 4px 0; font-family: var(--numfont); }
+/* ===== BASE-CSS END ===== */
+
+</style>
+<style>
+/* ---------- 本游戏专属 ---------- */
+#mirrorbox { display: flex; justify-content: center; margin: 8px auto 2px; }
+#origbox { display: flex; gap: 14px; justify-content: center; align-items: center; flex-wrap: wrap; margin: 8px auto 2px; }
+#figrow { display: flex; gap: 10px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 6px auto 2px; max-width: 600px; }
+.fig { padding: 7px 8px 6px; border-radius: 12px; background: rgba(22, 41, 74, .55); border: 2px solid #24406a; }
+.fig.click { cursor: pointer; }
+.fig.click:hover { border-color: #4aa3ff; box-shadow: 0 0 12px rgba(74, 163, 255, .35); }
+.fig.picked { border-color: #ffd166; box-shadow: 0 0 14px rgba(255, 209, 102, .5); }
+.fig.good { border-color: #4ade80; background: rgba(74, 222, 128, .14); }
+.fig.bad { border-color: #ff5c5c; background: rgba(255, 92, 92, .12); }
+/* 编号写在方格纸正上方居中（原来这里是 A/B/C/D）。它和按钮左边那枚键帽是同一个数，
+   所以右上角那枚 ::after 键帽在这排图里不要——两张纸挨着，角标会压到格子。 */
+.fig .cap { display: block; width: 26px; height: 26px; line-height: 24px; margin: 0 auto 4px; box-sizing: border-box;
+  text-align: center; font-size: 15px; font-weight: 800; color: #cfe3ff;
+  border: 1px solid #5b83c4; border-radius: 7px; background: rgba(74, 122, 255, .18); }
+.fig .cap.src { width: auto; padding: 0 9px; color: #9fb6d8; border-color: #3a5680; background: rgba(20, 36, 66, .85); }
+#figrow .fig[data-k]::after { content: none; }
+.gp { display: grid; gap: 2px; padding: 4px; border-radius: 8px; background: #101f38; border: 1px solid #24406a; }
+.gp .c { box-sizing: border-box; background: rgba(90, 130, 185, .10); border: 1px solid rgba(90, 130, 185, .28); border-radius: 3px; }
+.gp .c.tap:hover { background: rgba(74, 163, 255, .26); border-color: #4aa3ff; }
+.gp .c.on { background: #2a5cbf; border: 1px solid #4a7aff; border-radius: 3px; }
+.gp .c.given { background: #1a4a8a; border: 1px solid #3d6ba8; border-radius: 3px; }
+.gp .c.fill { background: #1a7a4a; border: 1px solid #4ade80; border-radius: 3px; }
+.gp .c.fillwrong { background: #7a2a2a; border: 1px solid #ff5c5c; border-radius: 3px; }
+.gp .c.axisL { border-right: 3px dashed #ffd166; }
+.gp .c.axisR { border-left: 3px dashed #ffd166; }
+.arrow { font-size: 26px; color: #ffd166; font-weight: 900; }
+#btn-check { display: inline-block; margin: 10px auto 2px; text-align: center; }
+#btn-check.r-hide { display: none; }
+#whyopts .opt { align-items: flex-start; }
+#whyopts .opt span { font-size: 15px; line-height: 1.5; color: #dbe8ff; white-space: normal; }
+#legend { text-align: center; font-size: 13px; color: #9fb6d8; margin-top: 8px; line-height: 1.6; }
+</style>
+
+<link rel="stylesheet" href="css/site-tokens.css?v=2">
+</head>
+<body class="site-dark">
+<div id="app">
+  <div id="topbar">
+    <h1>🪞 镜像与旋转</h1>
+    <span class="switch on" id="sw-sound">🔊 有声音</span>
+    <span class="switch" id="btn-new">🔄 换一轮</span>
+    <span class="who" id="who">👧 —</span>
+    <span class="stat" id="st-best">🥇 最佳 0</span>
+  </div>
+  <div id="units"></div>
+
+  <div id="main">
+    <div id="boardwrap">
+      <div class="card">
+        <span id="kind-badge"></span>
+        <div id="mirrorbox"></div>
+        <div id="origbox"></div>
+        <div id="figrow"></div>
+        <div style="text-align:center"><span class="switch" id="btn-check">✅ 检查这一问</span></div>
+        <div id="legend"></div>
+        <div id="breakdown"></div>
+      </div>
+      <div id="hud">
+        <span class="stat" id="st-time">⏱ 0:00</span>
+        <span class="stat" id="st-done">✅ 0/3</span>
+        <span class="stat" id="st-combo">🔥 连击 0</span>
+        <span class="stat" id="st-try">✋ 试错 0</span>
+        <span class="stat" id="st-left">第 1 问</span>
+      </div>
+      <div id="result" class="card r-hide"></div>
+    </div>
+
+    <div id="panel">
+      <div class="card">
+        <div class="qtext" id="ask"></div>
+        <div id="whyopts"></div>
+        <div id="tip"></div>
+      </div>
+      <div class="card"><div class="qtext" id="hint"></div></div>
+      <div id="note"></div>
+    </div>
+  </div>
+
+  <details id="rules">
+    <summary>📋 这一关在练什么（家长可看）</summary>
+    <ul>
+      <li>范围就是<b>人教版五年级上册第四单元《图形的运动》</b>：轴对称、平移、旋转三件事（联网核对过知识要点，措辞和课本一致）。</li>
+      <li>课本上的判断标准：<b>平移</b>只挪位置，形状、大小、<b>方向都不变</b>；<b>旋转</b>绕一个点转，<b>方向会变</b>；<b>轴对称</b>是沿一条直线对折后两边完全重合。</li>
+      <li>第一档"补全另一半"用的是课本的口诀<b>一数二找三连线</b>：数关键点到对称轴的格数，在另一侧同样距离找对称点。</li>
+      <li>第二档四个候选里只有一个方向没变，其余是转过的或翻过的——考的就是"平移不改方向"这一条。</li>
+      <li>第三档给出前后两张图，让他说出用的是哪一种运动，<b>说反一句就整句作废</b>，程序逐条算过，屏幕上只会有一句真话。</li>
+      <li>答错不说"错了"，只说"这一格离对称轴还差两格"——把矛盾指给他看。</li>
+      <li>不计时、不催。</li>
+    </ul>
+  </details>
+</div>
+<div id="toast"></div>
+<canvas id="fx"></canvas>
+
+<script>
+/* ===== BASE-JS START (do not edit per file — 由 ~/.cache/brain-check/inject.js 同步) ===== */
+/* ---------- 随机（?seed 会把 Math.random 换成 LCG，这里全走 Math.random 即可复现） ---------- */
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[ri(0, a.length - 1)];
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = ri(0, i); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+/* 选项：第 0 项正确，其余陷阱；去重后打乱。讲评 why 只挂在正确项上 */
+function opts(ok, traps, why) {
+  const seen = [String(ok)], list = [{ t: String(ok), ok: true, why: why || '' }];
+  for (const raw of traps) {
+    if (raw === null || raw === undefined) continue;
+    const s = String(raw);
+    if (!s || seen.indexOf(s) >= 0) continue;
+    seen.push(s); list.push({ t: s, ok: false });
+  }
+  shuffle(list);
+  relabel(list);
+  return list;
+}
+/* 选项的名字 = 它是第几个，和按钮上那枚数字键帽是同一个数。
+   以前按钮左边印 A/B/C/D，键帽又印 1/2/3/4，同一排两套号，孩子不知道"选 C"要按哪个键。
+   现在全页只留一套号：题目说"几号"、讲评写"几号"、键帽也是几号。 */
+function labOf(i) { return String(i + 1); }
+function relabel(list) { for (let i = 0; i < list.length; i++) if (list[i]) list[i].lab = labOf(i); return list; }
+
+/* ---------- 小工具 ---------- */
+const $ = id => document.getElementById(id);
+function mmss(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+let _toastT = 0;
+function toast(msg, kind) {
+  const t = $('toast'); if (!t) return;
+  t.textContent = msg; t.className = 'show' + (kind ? ' ' + kind : '');
+  clearTimeout(_toastT); _toastT = setTimeout(() => { t.className = ''; }, 1900);
+}
+/* 元素抖动（答错） */
+function jq(el, cls, ms) {
+  if (!el || !el.classList) return;
+  el.classList.add(cls); setTimeout(() => { try { el.classList.remove(cls); } catch (e) { } }, ms || 400);
+}
+/* 打乱后正确答案的位置不许和上一题相同，避免形成点击习惯 */
+function noRepeatPos(list, lastIdx) {
+  /* lastIdx 是上一题正确答案的下标。原来写的是 !lastIdx，把下标 0（也就是 A）当成"没记录"，
+     于是上一题答案是 A 时这一题完全不重排，A 会被反复选中。改成只认真正的"没有上一题"。 */
+  if (lastIdx === undefined || lastIdx === null || list.length < 2) return list;
+  for (let g = 0; g < 8; g++) {
+    const k = list.findIndex(o => o.ok);
+    if (k !== lastIdx) break;
+    shuffle(list);
+  }
+  /* 这里又打乱了一次，键帽会按新顺序重编，所以标签也得跟着重编，
+     否则按钮上印着 3、手里的键却是 2。 */
+  return relabel(list);
+}
+
+/* ---------- 数字键选选项 ---------- */
+/* 页面每渲染一问就把"这一组能点的按钮"交给 keyOpts：按出现顺序编号 1..9，
+   顺手在按钮上标出数字（CSS 用 data-k 画小键帽）。之后按键盘上的数字 = 点那个按钮，
+   走的是同一条 onclick，所以判定、音效、连击、讲评全都和鼠标点击一模一样。
+   只有带 onclick 的子元素才编号——"原图""参照图"那种用来看的卡片不占号。
+   注意：一组重新画一次就把表换掉（keyOpts 第一行先清空），否则上一问的按钮留在表里，
+   按数字会打到已经不在屏幕上的旧节点。 */
+let _keyMap = {};
+function keyOpts(box) {
+  _keyMap = {};
+  if (!box) return 0;
+  const kids = box.children || [];
+  let n = 0;
+  for (let i = 0; i < kids.length && n < 9; i++) {
+    const el = kids[i];
+    if (!el || typeof el.onclick !== 'function') continue;
+    n++;
+    const d = String(n);
+    if (el.dataset) el.dataset.k = d; else if (el.setAttribute) el.setAttribute('data-k', d);
+    _keyMap[d] = el;
+  }
+  return n;
+}
+/* 按数字：命中返回 true。父级 .r-hide / display:none 的按钮 getClientRects() 是空的，
+   直接挡掉——切档、答完那一问之后旧按钮条常常还挂在 DOM 里，不挡就会误触发。 */
+function optKey(d) {
+  const el = _keyMap[d];
+  if (!el) return false;
+  if (el.isConnected === false) return false;   /* 换问时容器被清空，旧节点不算数 */
+  if (typeof el.getClientRects === 'function') {
+    const r = el.getClientRects();
+    if (!r || !r.length) return false;
+  }
+  if (typeof el.click === 'function') el.click(); else el.onclick();
+  return true;
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('keydown', e => {
+    if (!e || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target || {};
+    if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable) return;
+    const d = e.key;
+    if (typeof d !== 'string' || d.length !== 1 || d < '1' || d > '9') return;
+    if (optKey(d)) e.preventDefault();   /* 命中才吞键，别影响浏览器自己的快捷键 */
+  });
+}
+/* 给无头测试用：run.js 拿它模拟按数字，检查"按 k 键"和"点第 k 个选项"结果一致 */
+globalThis.__keyOpts = keyOpts;
+globalThis.__keyHit = optKey;
+globalThis.__keys = () => Object.keys(_keyMap).sort();
+
+/* ---- 音效与粒子：与 beta_math/js/sfx.js 内容一致（整段粘贴，行尾统一 LF，无外部依赖） ---- */
+/* ===== sfx.js —— WebAudio 音效 + 增强粒子特效 ===== */
+(function () {
+  let ctx = null, muted = false;
+  function ac() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(freq, dur, type, vol, slide) {
+    if (muted) return;
+    try {
+      const a = ac(), o = a.createOscillator(), g = a.createGain();
+      o.type = type || 'square'; o.frequency.value = freq;
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), a.currentTime + dur);
+      g.gain.setValueAtTime(vol || 0.12, a.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
+      o.connect(g); g.connect(a.destination);
+      o.start(); o.stop(a.currentTime + dur);
+    } catch (e) { /* 忽略音频错误 */ }
+  }
+  const SFX = {
+    shot:   () => tone(720, 0.08, 'square', 0.07, -300),
+    boom:   () => { tone(150, 0.22, 'sawtooth', 0.14, -80); tone(90, 0.3, 'triangle', 0.16, -40); },
+    correct:() => { tone(660, 0.09, 'sine', 0.12); setTimeout(() => tone(880, 0.12, 'sine', 0.12), 90); },
+    wrong:  () => tone(180, 0.3, 'sawtooth', 0.12, -60),
+    coin:   () => { tone(1200, 0.06, 'sine', 0.09); setTimeout(() => tone(1600, 0.08, 'sine', 0.09), 60); },
+    leak:   () => tone(120, 0.5, 'sawtooth', 0.16, -60),
+    keyClick:() => tone(1000, 0.03, 'sine', 0.06, -400),
+  };
+
+  /* ========== 增强粒子系统 ========== */
+  const parts = [];
+
+  function makeParticle(type, x, y, vx, vy, life, r, color, opts) {
+    parts.push({
+      type, x, y, vx, vy,
+      life, t: 0,
+      r, maxR: r,
+      color,
+      gravity: opts?.gravity ?? 200,
+      drag: opts?.drag ?? 0,
+      glow: opts?.glow ?? false,
+      startAlpha: opts?.startAlpha ?? 1,
+      shape: opts?.shape ?? 'circle',
+    });
+  }
+
+  /* 基础爆裂 (圆形粒子) */
+  function burst(x, y, color, n, speed) {
+    for (let i = 0; i < (n || 14); i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (speed || 130) * (0.35 + Math.random() * 0.85);
+      makeParticle('circle', x, y,
+        Math.cos(a) * v, Math.sin(a) * v - 40,
+        0.5 + Math.random() * 0.4,
+        2 + Math.random() * 3,
+        color
+      );
+    }
+  }
+
+  /* 火花爆裂 (带拖尾的短线粒子) */
+  function burstSpark(x, y, color, n, speed) {
+    for (let i = 0; i < (n || 10); i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (speed || 150) * (0.5 + Math.random() * 0.7);
+      makeParticle('spark', x, y,
+        Math.cos(a) * v, Math.sin(a) * v,
+        0.3 + Math.random() * 0.3,
+        1.5 + Math.random() * 2,
+        color,
+        { gravity: 80, drag: 3, glow: true }
+      );
+    }
+  }
+
+  /* 扩散光环 */
+  function burstRing(x, y, color, maxR) {
+    makeParticle('ring', x, y, 0, 0, 0.45, 4, color, {
+      gravity: 0, drag: 0, glow: true, startAlpha: 0.8,
+    });
+    parts[parts.length - 1].maxR = maxR || 60;
+  }
+
+  /* 发光粒子 (缓慢上升, 带光晕) */
+  function burstGlow(x, y, color, n, speed) {
+    for (let i = 0; i < (n || 8); i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = (speed || 50) * (0.3 + Math.random() * 0.7);
+      makeParticle('glow', x, y,
+        Math.cos(a) * v, Math.sin(a) * v - 25,
+        0.7 + Math.random() * 0.5,
+        3 + Math.random() * 4,
+        color,
+        { gravity: -30, drag: 1.5, glow: true }
+      );
+    }
+  }
+
+  /* 拖尾火花 (用于子弹轨迹) */
+  function sparkTrail(x, y, color) {
+    makeParticle('spark', x + (Math.random() - 0.5) * 4, y + (Math.random() - 0.5) * 4,
+      (Math.random() - 0.5) * 15, (Math.random() - 0.5) * 15 + 10,
+      0.15 + Math.random() * 0.15,
+      1 + Math.random() * 1.5,
+      color,
+      { gravity: 0, drag: 4, glow: true }
+    );
+  }
+
+  /* 死亡爆炸特效: 光环 + 火花 + 粒子 */
+  function deathExplosion(x, y, color, sz) {
+    burstRing(x, y, color, sz || 50);
+    burstSpark(x, y, color, 12, 160);
+    burst(x, y, '#fff', 5, 80);
+    burstGlow(x, y, color, 4, 40);
+  }
+
+  /* 炮口闪光 */
+  function muzzleFlash(x, y, color) {
+    burstRing(x, y, color, 22);
+    burstSpark(x, y, color, 5, 70);
+    burstGlow(x, y, '#fff', 2, 25);
+  }
+
+  /* 连击火花 (从屏幕边缘飞入) */
+  function comboSpark(W, H, combo) {
+    const n = Math.min(5, Math.floor(combo / 3));
+    for (let i = 0; i < n; i++) {
+      const side = Math.random() < 0.5;
+      const x = side ? (Math.random() < 0.5 ? 0 : W) : Math.random() * W;
+      const y = side ? Math.random() * H * 0.6 : (Math.random() < 0.5 ? 0 : H * 0.5);
+      const vx = (W / 2 - x) * (0.4 + Math.random() * 0.4);
+      const vy = (H / 2 - y) * (0.4 + Math.random() * 0.4);
+      makeParticle('glow', x, y, vx, vy,
+        0.5 + Math.random() * 0.3,
+    3 + Math.random() * 3,
+        '#ffd166',
+        { gravity: 0, drag: 1.8, glow: true }
+      );
+    }
+  }
+
+  function updateParts(dt) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.t += dt;
+      if (p.t > p.life) { parts.splice(i, 1); continue; }
+
+      if (p.drag > 0) {
+        p.vx *= (1 - p.drag * dt);
+        p.vy *= (1 - p.drag * dt);
+      }
+      p.vy += p.gravity * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      if (p.type === 'spark') {
+        /* 每帧额外拖 2 个拖尾粒子 */
+        if (Math.random() < 0.4) {
+          makeParticle('circle', p.x, p.y, 0, 0,
+            0.12, p.r * 0.5, p.color,
+            { gravity: 0, drag: 0, startAlpha: 0.4 }
+          );
+        }
+      }
+    }
+  }
+
+  function drawParts(c) {
+    for (const p of parts) {
+      const progress = p.t / p.life;
+      const alpha = p.startAlpha * (1 - progress);
+      c.globalAlpha = alpha;
+
+      if (p.glow) {
+        c.save();
+        c.shadowColor = p.color;
+        c.shadowBlur = p.r * 3;
+      }
+
+      switch (p.type) {
+        case 'circle':
+          c.fillStyle = p.color;
+          c.beginPath();
+          c.arc(p.x, p.y, p.r * (1 - progress * 0.5), 0, Math.PI * 2);
+          c.fill();
+          break;
+
+        case 'spark': {
+          const len = Math.min(12, Math.sqrt(p.vx * p.vx + p.vy * p.vy) * 0.04);
+          const angle = Math.atan2(p.vy, p.vx);
+          c.save();
+          c.translate(p.x, p.y);
+          c.rotate(angle);
+          c.fillStyle = p.color;
+          c.beginPath();
+          c.ellipse(0, 0, len + p.r, p.r * 0.5, 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+          break;
+        }
+
+        case 'ring': {
+          const r = p.maxR * progress;
+          c.strokeStyle = p.color;
+          c.lineWidth = Math.max(0.5, 4 * (1 - progress));
+          c.beginPath();
+          c.arc(p.x, p.y, r, 0, Math.PI * 2);
+          c.stroke();
+          /* 内圈白环 */
+          c.strokeStyle = '#fff';
+          c.lineWidth = Math.max(0.3, 1.5 * (1 - progress));
+          c.beginPath();
+          c.arc(p.x, p.y, r * 0.75, 0, Math.PI * 2);
+          c.stroke();
+          break;
+        }
+
+        case 'glow':
+          c.fillStyle = p.color;
+          c.beginPath();
+          c.arc(p.x, p.y, p.r * (1 - progress * 0.3), 0, Math.PI * 2);
+          c.fill();
+          break;
+      }
+
+      if (p.glow) c.restore();
+    }
+    c.globalAlpha = 1;
+  }
+
+  window.Sfx = {
+    SFX, setMute(v) { muted = v; }, isMute: () => muted,
+    burst, burstSpark, burstRing, burstGlow,
+    sparkTrail, deathExplosion, muzzleFlash, comboSpark,
+    updateParts, drawParts,
+  };
+  window.SFX = SFX;
+})();
+
+/* ---------- 粒子层：setInterval 驱动（内嵌浏览器不跑 rAF，这里不能依赖它） ---------- */
+let FX = null;
+function fxResize() {
+  if (!FX) return;
+  FX.W = window.innerWidth || 1280; FX.H = window.innerHeight || 800;
+  FX.c.width = FX.W; FX.c.height = FX.H;
+}
+function fxInit() {
+  const c = $('fx');
+  if (!c || !c.getContext) return;
+  FX = { c: c, x: c.getContext('2d'), W: 0, H: 0 };
+  fxResize();
+  if (window.addEventListener) window.addEventListener('resize', fxResize);
+  setInterval(fxTick, 33);
+}
+function fxTick() {
+  if (!FX) return;
+  const S = window.Sfx;
+  S.updateParts(0.033);
+  FX.x.clearRect(0, 0, FX.W, FX.H);
+  S.drawParts(FX.x);
+}
+function centerOf(el) {
+  const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+  if (r && (r.width || r.height)) return [r.left + r.width / 2, r.top + r.height / 2];
+  return [(FX ? FX.W : 1280) / 2, (FX ? FX.H : 800) / 2];
+}
+function boomAt(el, color, n, ring) {
+  if (!window.Sfx) return;
+  const p = centerOf(el);
+  window.Sfx.burst(p[0], p[1], color, n || 12, 130);
+  if (ring !== false) window.Sfx.burstRing(p[0], p[1], color, 46);
+}
+function glowAt(el, color, n) {
+  if (!window.Sfx) return;
+  const p = centerOf(el);
+  window.Sfx.burstGlow(p[0], p[1], color, n || 8, 55);
+}
+
+/* ---------- 静音开关（本机记住） ---------- */
+const MUTE_KEY = 'brain_muted';
+function swSound() {
+  const b = $('sw-sound');
+  try { window.Sfx.setMute(localStorage.getItem(MUTE_KEY) === '1'); } catch (e) { }
+  const paint = () => {
+    if (!b) return;
+    const m = window.Sfx.isMute();
+    b.textContent = m ? '🔇 静音了' : '🔊 有声音';
+    b.className = 'switch' + (m ? '' : ' on');
+  };
+  if (b) b.onclick = () => {
+    window.Sfx.setMute(!window.Sfx.isMute());
+    try { localStorage.setItem(MUTE_KEY, window.Sfx.isMute() ? '1' : '0'); } catch (e) { }
+    if (!window.Sfx.isMute()) window.SFX.correct();
+    paint();
+  };
+  paint();
+}
+
+/* ---------- 归一化分数 / 星星 / 本机纪录 ---------- */
+const USER_KEY = 'mathguard_current_user';
+const BRAIN_KEY = 'mathguard_brain_scores';
+const STAR_T = [780, 520, 260];
+function userName() {
+  try { return localStorage.getItem(USER_KEY) || 'Pax'; } catch (e) { return 'Pax'; }
+}
+/* steps 做对数 / tries 错次 / combo 最高连击 / hints 求助 / expected 本题应有步数 */
+function normScore(steps, tries, combo, hints, expected) {
+  if (!steps) return 0;
+  const acc = steps / (steps + (tries || 0));
+  const prog = Math.min(1, steps / Math.max(1, expected || steps));
+  const cb = Math.min(1, (combo || 0) / 8);
+  let s = 1000 * (0.55 * acc + 0.25 * prog + 0.20 * cb);
+  for (let i = 0; i < (hints || 0); i++) s *= 0.9;
+  return Math.max(0, Math.round(s));
+}
+const starsFor = sc => sc >= STAR_T[0] ? 3 : sc >= STAR_T[1] ? 2 : sc >= STAR_T[2] ? 1 : 0;
+const starTxt = n => '⭐'.repeat(n) + '☆'.repeat(Math.max(0, 3 - n));
+/* 孩子说"星星一直是 0，不知道怎么才给星"——把线写在他看得见的地方 */
+const STAR_LINE = '给星线：⭐ ' + STAR_T[2] + ' 分　⭐⭐ ' + STAR_T[1] + '　⭐⭐⭐ ' + STAR_T[0] + '（按一次求助打九折）';
+function starLine(sc) {
+  const need = sc >= STAR_T[0] ? 0 : sc >= STAR_T[1] ? STAR_T[0] - sc : sc >= STAR_T[2] ? STAR_T[1] - sc : STAR_T[2] - sc;
+  return need ? '再高一颗星还差 <b>' + need + '</b> 分。' + STAR_LINE : '这已经是最高档的三星了 🎉';
+}
+function allRecs() {
+  try { return JSON.parse(localStorage.getItem(BRAIN_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function recOf(gid) {
+  const all = allRecs(), u = userName();
+  const g = all[u] && all[u][gid];
+  return g || { best: 0, stars: 0, plays: 0, bestCombo: 0 };
+}
+function saveRun(gid, sc, stars, combo) {
+  const all = allRecs(), u = userName();
+  all[u] = all[u] || {};
+  const g = all[u][gid] || { best: 0, stars: 0, plays: 0, bestCombo: 0 };
+  const isNew = sc > (g.best || 0);
+  g.best = Math.max(g.best || 0, sc);
+  g.stars = Math.max(g.stars || 0, stars);
+  g.bestCombo = Math.max(g.bestCombo || 0, combo || 0);
+  g.plays = (g.plays || 0) + 1;
+  g.last = sc;
+  all[u][gid] = g;
+  try { localStorage.setItem(BRAIN_KEY, JSON.stringify(all)); } catch (e) { }
+  return { isNew: isNew, best: g.best, plays: g.plays };
+}
+/* 顶栏：谁在玩 + 这个游戏的本机最佳 */
+function paintTop(gid) {
+  const w = $('who'), r = $('st-best');
+  if (w) w.textContent = '👧 ' + userName();
+  if (r) { const g = recOf(gid); r.textContent = '🥇 最佳 ' + g.best + ' ' + starTxt(g.stars) + ' · 三星 ' + STAR_T[0] + ' 分'; }
+}
+
+/* ---------- 单位（玩法）按钮条 ---------- */
+function unitBar(units, onPick) {
+  const box = $('units');
+  if (!box) return;
+  box.innerHTML = '';
+  units.forEach((u, i) => {
+    const b = document.createElement('span');
+    b.className = 'unit' + (i === 0 ? ' sel' : '');
+    b.textContent = u.label;
+    b.onclick = () => {
+      Array.prototype.slice.call(box.children).forEach(c => { c.className = 'unit'; });
+      b.className = 'unit sel';
+      onPick(i);
+    };
+    box.appendChild(b);
+  });
+}
+function selectUnit(i) {
+  const box = $('units'); if (!box) return;
+  Array.prototype.slice.call(box.children).forEach((c, k) => { c.className = 'unit' + (k === i ? ' sel' : ''); });
+}
+/* ---------- 计时条（只有注意力类三页会用到） ---------- */
+function clockOn(getT0) {
+  const el = $('st-time');
+  if (el) setInterval(() => { el.textContent = '⏱ ' + mmss(Date.now() - getT0()); }, 1000);
+}
+/* ===== BASE-JS END ===== */
+
+
+/* ==================== 方格纸上的图形运动 ==================== */
+const G = 5;              /* 候选图都画在 5×5 方格纸上 */
+const MR = 5, MC = 8;     /* 第一档：5 行 8 列，对称轴在第 4、5 列中间 */
+
+function keyOf(r, c) { return r + ',' + c; }
+function setStr(cells) {
+  return cells.map(p => keyOf(p.r, p.c)).sort().join(' ');
+}
+function sameSet(a, b) { return setStr(a) === setStr(b); }
+function inFrame(cells) {
+  return cells.every(p => p.r >= 0 && p.r < G && p.c >= 0 && p.c < G);
+}
+/* 六种运动（都在 5×5 方格纸内做，转和翻都以方格纸中心为基准） */
+function mvT(cells, dr, dc) { return cells.map(p => ({ r: p.r + dr, c: p.c + dc })); }
+function mvCW(cells) { return cells.map(p => ({ r: p.c, c: G - 1 - p.r })); }
+function mvCCW(cells) { return cells.map(p => ({ r: G - 1 - p.c, c: p.r })); }
+function mv180(cells) { return cells.map(p => ({ r: G - 1 - p.r, c: G - 1 - p.c })); }
+function mvFlipV(cells) { return cells.map(p => ({ r: p.r, c: G - 1 - p.c })); }   /* 沿竖线对折 */
+function mvFlipH(cells) { return cells.map(p => ({ r: G - 1 - p.r, c: p.c })); }   /* 沿横线对折 */
+
+/* 一个图形在方格纸里所有能放下的平移位置 */
+function allTranslations(cells) {
+  const out = {};
+  for (let dr = -(G - 1); dr <= G - 1; dr++) for (let dc = -(G - 1); dc <= G - 1; dc++) {
+    const t = mvT(cells, dr, dc);
+    if (inFrame(t)) out[setStr(t)] = 1;
+  }
+  return out;
+}
+
+/* 课本里常见的那种小图形：都是"歪"的，转一下、翻一下就和原来不一样 */
+const BASE_SHAPES = [
+  [{ r: 1, c: 1 }, { r: 2, c: 1 }, { r: 3, c: 1 }, { r: 3, c: 2 }],                       /* L */
+  [{ r: 1, c: 1 }, { r: 1, c: 2 }, { r: 1, c: 3 }, { r: 2, c: 2 }],                       /* T */
+  [{ r: 1, c: 1 }, { r: 1, c: 2 }, { r: 2, c: 2 }, { r: 2, c: 3 }],                       /* Z */
+  [{ r: 1, c: 2 }, { r: 2, c: 1 }, { r: 2, c: 2 }, { r: 3, c: 2 }, { r: 3, c: 3 }],       /* 小旗 */
+  [{ r: 1, c: 1 }, { r: 2, c: 1 }, { r: 2, c: 2 }, { r: 3, c: 2 }, { r: 3, c: 3 }],       /* 楼梯 */
+  [{ r: 1, c: 1 }, { r: 1, c: 2 }, { r: 2, c: 2 }, { r: 3, c: 2 }, { r: 3, c: 1 }],       /* 手套 */
+];
+/* 挑一个"转了翻了就不一样"的图形，保证四个候选只有一个是对的 */
+function pickShape() {
+  const base = pick(BASE_SHAPES);
+  const trans = allTranslations(base);
+  const moves = [mvCW, mvCCW, mv180, mvFlipV, mvFlipH];
+  const usable = moves.filter(m => { const t = m(base); return inFrame(t) && !trans[setStr(t)]; });
+  if (usable.length < 3) return null;
+  return { base: base, trans: trans, usable: usable };
+}
+
+const UNITS = [
+  { label: '① 补全另一半', badge: 'easy', mode: 'fill' },
+  { label: '② 哪个是平移', badge: 'medium', mode: 'pick' },
+  { label: '③ 用了哪种运动', badge: 'hard', mode: 'why' },
+];
+const QS = 3;
+
+let S = { unit: 0, q: null, idx: 0, tries: 0, hints: 0, combo: 0, bestCombo: 0, done: false, lock: 0, t0: 0, picked: -1 };
+
+function buildKind(kind) {
+  const u = UNITS[Number(kind)] || UNITS[0];
+  if (u.mode === 'fill') return buildFill(u);
+  if (u.mode === 'pick') return buildPick(u);
+  return buildWhy(u);
+}
+
+/* ---- ① 补全轴对称图形的另一半 ---- */
+function buildFill(u) {
+  const steps = [];
+  for (let s = 0; s < QS; s++) {
+    let guard0 = 0, step = null;
+    while (!step && guard0++ < 30) {
+    const k = ri(4, 6);
+    const given = [];
+    const inSet = {};
+    let seedR = ri(0, MR - 1), seedC = ri(1, 3);
+    given.push({ r: seedR, c: seedC }); inSet[keyOf(seedR, seedC)] = 1;
+    let guard = 0;
+    while (given.length < k && guard++ < 60) {
+      const from = pick(given);
+      const d = pick([[0, -1], [0, -1], [-1, 0], [1, 0], [0, 1]]);   /* 往轴那边长，别越线 */
+      const nr = from.r + d[0], nc = from.c + d[1];
+      if (nr < 0 || nr >= MR || nc < 0 || nc > 3) continue;
+      if (inSet[keyOf(nr, nc)]) continue;
+      inSet[keyOf(nr, nc)] = 1; given.push({ r: nr, c: nc });
+    }
+    if (given.length < 4) continue;
+    const target = given.map(p => ({ r: p.r, c: MC - 1 - p.c }));
+    step = {
+      kind: 'fill', given: given, target: target, filled: {},
+      need: target.length,
+      ask: '第 ' + (s + 1) + '/' + QS + ' 问 · 黄色虚线是<b>对称轴</b>。点右边把另一半补出来，再点下面的「检查这一问」。',
+    };
+    }
+    if (!step) return null;
+    steps.push(step);
+  }
+  return {
+    mode: 'fill', badge: u.badge, steps: steps,
+    note: '课本的口诀是<b>一数二找三连线</b>：先数左边这格离对称轴几格，再到右边同样距离的地方点一格。',
+  };
+}
+
+/* ---- ② 四个图里找平移得到的那个 ---- */
+function buildPick(u) {
+  const steps = [];
+  for (let s = 0; s < QS; s++) {
+    let step = null, guard = 0;
+    while (!step && guard++ < 40) {
+      const sh = pickShape();
+      if (!sh) continue;
+      /* 平移：往右挪 1~2 格，保证还在方格纸里 */
+      const maxC = Math.max.apply(null, sh.base.map(p => p.c));
+      const dc = ri(1, Math.min(2, G - 1 - maxC));
+      if (dc < 1) continue;
+      const right = mvT(sh.base, 0, dc);
+      const traps = shuffle(sh.usable.slice()).slice(0, 3).map(m => m(sh.base));
+      if (traps.length < 3) continue;
+      const cands = [{ cells: right, ok: true }].concat(traps.map(t => ({ cells: t, ok: false })));
+      const seen = {};
+      let dup = false;
+      cands.forEach(c => { const k = setStr(c.cells); if (seen[k]) dup = true; seen[k] = 1; });
+      if (dup) continue;
+      for (let g = 0; g < 10; g++) {
+        shuffle(cands);
+        cands.forEach((c, i) => { c.lab = labOf(i); });
+        const oi = cands.findIndex(c => c.ok);
+        if (!steps.length || oi !== steps[steps.length - 1].okIdx) break;
+      }
+      const okIdx = cands.findIndex(c => c.ok);
+      step = {
+        kind: 'pick', src: sh.base, cands: cands, okIdx: okIdx,
+        expect: cands[okIdx].lab,
+        opts: cands.map(c => ({ t: c.lab, lab: c.lab, ok: c.ok, why: '只有这个是原图沿直线挪过去的——形状、大小、方向都没变，只变了位置。' })),
+        ask: '第 ' + (s + 1) + '/' + QS + ' 问 · 上面是原图。下面四个图，<b>哪一个是原图平移得到的</b>？点它。',
+      };
+    }
+    if (!step) return null;
+    steps.push(step);
+  }
+  return {
+    mode: 'pick', badge: u.badge, steps: steps,
+    note: '<b>平移不改变方向</b>：图形自己没转、没翻面，只是整体挪了个位置。转过的、对折出来的都不算。',
+  };
+}
+
+/* ---- ③ 前后两张图，说出用的是哪种运动 ---- */
+const MOVES_WHY = [
+  { text: '向右平移了 1 格', run: cs => mvT(cs, 0, 1), need: cs => Math.max.apply(null, cs.map(p => p.c)) + 1 <= G - 1 },
+  { text: '绕方格纸中心顺时针旋转 90°', run: mvCW, need: () => true },
+  { text: '绕方格纸中心逆时针旋转 90°', run: mvCCW, need: () => true },
+  { text: '沿中间的竖线对折（轴对称）', run: mvFlipV, need: () => true },
+];
+function buildWhy(u) {
+  const steps = [];
+  for (let s = 0; s < QS; s++) {
+    let step = null, guard = 0;
+    while (!step && guard++ < 60) {
+      const sh = pickShape();
+      if (!sh) continue;
+      const legal = MOVES_WHY.filter(m => m.need(sh.base));
+      const truth = pick(legal);
+      const result = truth.run(sh.base);
+      if (!inFrame(result)) continue;
+      /* 有些图形本身左右对称（比如 T），一翻面还是原来那张——这种题不能出 */
+      if (sameSet(result, sh.base)) continue;
+      /* 四句话逐条算：必须只有一句对得上 */
+      const flags = MOVES_WHY.map(m => {
+        if (!m.need(sh.base)) return false;
+        const out = m.run(sh.base);
+        return inFrame(out) && sameSet(out, result);
+      });
+      if (flags.filter(Boolean).length !== 1) continue;
+      const list = opts(truth.text, MOVES_WHY.filter(m => m.text !== truth.text).map(m => m.text),
+        '对折以后两边完全重合的说法才是' + truth.text + '——程序把四种都试了一遍，只有这一种和右边那张一模一样。');
+      step = {
+        kind: 'why', src: sh.base, result: result, opts: list, flags: flags, expect: truth.text,
+        ask: '第 ' + (s + 1) + '/' + QS + ' 问 · 左边的方格纸上的图形，变成了右边那个。<b>它是用了哪一种运动？</b>',
+      };
+    }
+    if (!step) return null;
+    steps.push(step);
+  }
+  return {
+    mode: 'why', badge: u.badge, steps: steps,
+    note: '三句话的分别在这儿：平移<b>方向不变</b>；旋转<b>方向变了、但是没翻面</b>；对折<b>翻了面</b>（原来朝左的手变成了朝右）。',
+  };
+}
+
+/* ==================== 渲染 ==================== */
+function gridEl(rows, cols, size, cells, cls, extra) {
+  const wrap = document.createElement('div');
+  wrap.className = 'gp';
+  wrap.style.gridTemplateColumns = 'repeat(' + cols + ', ' + size + 'px)';
+  const at = {};
+  (cells || []).forEach((p, i) => { at[keyOf(p.r, p.c)] = i; });
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const el = document.createElement('div');
+      el.className = 'c';
+      el.style.width = el.style.height = size + 'px';
+      const i = at[keyOf(r, c)];
+      if (i !== undefined) el.className = 'c ' + ((cls && cls[i]) || 'on');
+      if (extra) { const x = extra(r, c); if (x) el.className += ' ' + x; }
+      wrap.appendChild(el);
+    }
+  }
+  return wrap;
+}
+function paintFill(st) {
+  $('mirrorbox').innerHTML = '';
+  $('origbox').innerHTML = '';
+  $('figrow').innerHTML = '';
+  const fills = [];
+  for (const k in st.filled) if (st.filled[k]) fills.push(k);
+  const cells = st.given.concat(fills.map(k => { const p = k.split(','); return { r: Number(p[0]), c: Number(p[1]) }; }));
+  const cls = st.given.map(() => 'given').concat(fills.map(() => 'fill'));
+  const el = gridEl(MR, MC, 46, cells, cls, (r, c) => c === 3 ? 'axisL' : (c === 4 ? 'axisR' : ''));
+  $('mirrorbox').appendChild(el);
+  const kids = el.children;
+  for (let r = 0; r < MR; r++) for (let c = 4; c < MC; c++) {
+    const cell = kids[r * MC + c];
+    if (cell) { cell.className += ' tap'; cell.onclick = () => tapCell(r, c); }
+  }
+  $('legend').textContent = '左边是给出的半幅，黄色虚线是对称轴：对折以后左右要完全重合。';
+}
+function paintCands(st) {
+  $('mirrorbox').innerHTML = '';
+  $('origbox').innerHTML = '';
+  $('figrow').innerHTML = '';
+  const src = document.createElement('div');
+  src.className = 'fig';
+  const cap = document.createElement('div'); cap.className = 'cap src'; cap.textContent = '原图';
+  src.appendChild(cap);
+  src.appendChild(gridEl(G, G, 30, st.src, null, null));
+  $('figrow').appendChild(src);
+  st.cands.forEach((c, i) => {
+    const fig = document.createElement('div');
+    fig.className = 'fig click' + (S.picked === i ? ' picked' : '');
+    const cp = document.createElement('div'); cp.className = 'cap'; cp.textContent = c.lab;
+    fig.appendChild(cp);
+    fig.appendChild(gridEl(G, G, 30, c.cells, null, null));
+    fig.onclick = () => choose(i);
+    $('figrow').appendChild(fig);
+  });
+  keyOpts($('figrow'));
+  $('legend').textContent = '每张方格纸都是 5×5、格子一样大，只是图形摆放的样子不同。左边标"原图"的那张是题目给的，另外四张各有一个编号，找出平移得到的那张，点它或按那个数字。';
+}
+function paintTwo(st) {
+  $('mirrorbox').innerHTML = '';
+  $('origbox').innerHTML = '';
+  $('figrow').innerHTML = '';
+  const a = document.createElement('div'); a.className = 'fig';
+  const ca = document.createElement('div'); ca.className = 'cap src'; ca.textContent = '原来';
+  a.appendChild(ca); a.appendChild(gridEl(G, G, 44, st.src, null, null));
+  const b = document.createElement('div'); b.className = 'fig';
+  const cb = document.createElement('div'); cb.className = 'cap src'; cb.textContent = '后来';
+  b.appendChild(cb); b.appendChild(gridEl(G, G, 44, st.result, null, null));
+  const ar = document.createElement('div'); ar.className = 'arrow'; ar.textContent = '→';
+  $('origbox').appendChild(a); $('origbox').appendChild(ar); $('origbox').appendChild(b);
+  $('legend').textContent = '两张方格纸一样大、位置一样，中间那个点就是方格纸的正中心。';
+}
+function render() {
+  const q = S.q, st = cur();
+  $('kind-badge').className = 'badge ' + q.badge;
+  $('kind-badge').textContent = { easy: '第一档', medium: '第二档', hard: '第三档' }[q.badge];
+  $('hint').innerHTML = q.note;
+  $('breakdown').innerHTML = '';
+  $('tip').textContent = '';
+  $('whyopts').innerHTML = '';
+  S.picked = -1;
+  if (!st) return;
+  $('ask').innerHTML = st.ask;
+  $('btn-check').className = st.kind === 'fill' ? 'switch' : 'switch r-hide';
+  if (st.kind === 'fill') paintFill(st);
+  else if (st.kind === 'pick') { paintCands(st); $('whyopts').innerHTML = ''; }
+  else { paintTwo(st); st.opts.forEach((o, i) => {
+    const b = document.createElement('div'); b.className = 'opt';
+    const sp = document.createElement('span'); sp.textContent = o.t;
+    b.appendChild(sp); b.onclick = () => chooseWhy(i);
+    $('whyopts').appendChild(b);
+  }); keyOpts($('whyopts')); }
+  updateHud();
+}
+function cur() { return S.q ? S.q.steps[S.idx] : null; }
+
+/* ==================== 作答 ==================== */
+function feedbackRight(st, where) {
+  S.idx++; S.combo++; S.bestCombo = Math.max(S.bestCombo, S.combo);
+  window.SFX && window.SFX.correct(); boomAt(where || $('ask'), '#4ade80', 12);
+  const okOpt = st.opts && st.opts.find(o => o.ok);
+  $('breakdown').innerHTML = '<b>重合了</b> · ' + ((okOpt && okOpt.why) || '对折以后两边完全重合，一点不差。');
+  afterStep();
+}
+function feedbackWrong(msg, where) {
+  S.tries++; S.combo = 0; window.SFX && window.SFX.wrong(); jq(where || $('ask'), 'shake');
+  $('tip').textContent = msg;
+  updateHud();
+}
+function tapCell(r, c) {
+  const st = cur(); if (!st || st.kind !== 'fill' || S.done) return;
+  const k = keyOf(r, c);
+  if (st.filled[k]) delete st.filled[k]; else st.filled[k] = 1;
+  window.SFX && window.SFX.shot();
+  paintFill(st);
+}
+function checkFill() {
+  const st = cur(); if (!st || st.kind !== 'fill' || S.lock || S.done) return;
+  const want = {};
+  st.target.forEach(p => { want[keyOf(p.r, p.c)] = 1; });
+  const got = st.filled;
+  const missing = st.target.filter(p => !got[keyOf(p.r, p.c)]);
+  const extraKeys = Object.keys(got).filter(k => !want[k]);
+  S.lock = 1; setTimeout(() => { S.lock = 0; }, 320);
+  if (!missing.length && !extraKeys.length) { feedbackRight(st, $('mirrorbox')); return; }
+  let msg = '';
+  if (missing.length) {
+    const m = missing[0];
+    msg = '第 ' + (m.r + 1) + ' 行还差一格：这一格离对称轴 ' + (m.c - 3) + ' 格，左边和它对折重合的那格也离对称轴 ' + (m.c - 3) + ' 格。';
+  }
+  if (extraKeys.length) {
+    const e = extraKeys[0].split(',');
+    msg += (msg ? ' 还有——' : '') + '第 ' + (Number(e[0]) + 1) + ' 行多点了一格，那一格在左边没有和它对折重合的格子。';
+  }
+  feedbackWrong(msg, $('mirrorbox'));
+}
+function choose(i) {
+  if (S.lock || S.done) return;
+  const st = cur(); if (!st || st.kind !== 'pick') return;
+  const c = st.cands[i]; if (!c) return;
+  S.lock = 1; setTimeout(() => { S.lock = 0; }, 320);
+  const els = $('figrow').children;
+  S.picked = i;
+  if (els[i] && els[i].classList) els[i].classList.add(c.ok ? 'good' : 'bad');
+  if (c.ok) { setTimeout(() => feedbackRight(st, $('figrow')), 120); return; }
+  setTimeout(() => {
+    if (els[i] && els[i].classList) { els[i].classList.remove('bad'); els[i].classList.remove('picked'); }
+    S.picked = -1;
+    feedbackWrong('这个图自己转过或者翻过面了，方向变了；平移的图形方向是不会变的。', $('figrow'));
+  }, 520);
+}
+function chooseWhy(i) {
+  if (S.lock || S.done) return;
+  const st = cur(); if (!st || st.kind !== 'why') return;
+  const o = st.opts[i]; if (!o) return;
+  S.lock = 1; setTimeout(() => { S.lock = 0; }, 320);
+  if (o.ok) { feedbackRight(st, $('whyopts')); return; }
+  const which = MOVES_WHY.findIndex(m => m.text === o.t);
+  const isT = which === 0;
+  feedbackWrong('按「' + o.t + '」做出来的图形和右边那张对不上，' + (isT ? '位置和朝向都不对。' : '转出来的样子不一样。'), $('whyopts'));
+}
+function afterStep() {
+  if (S.idx >= S.q.steps.length) { finish(); return; }
+  render();
+}
+function updateHud() {
+  const q = S.q;
+  $('st-done').textContent = '✅ ' + S.idx + '/' + q.steps.length;
+  $('st-combo').textContent = '🔥 连击 ' + S.combo;
+  $('st-try').textContent = '✋ 试错 ' + S.tries;
+  $('st-left').textContent = '第 ' + Math.min(S.idx + 1, q.steps.length) + ' 问';
+}
+function reveal() {
+  const st = cur(); if (!st) return;
+  S.hints++;
+  if (st.kind === 'fill') {
+    const miss = st.target.filter(p => !st.filled[keyOf(p.r, p.c)])[0] || st.target[0];
+    const src = st.given.filter(p => p.r === miss.r)[0] || st.given[0];
+    $('tip').textContent = '先看左边第 ' + (src.r + 1) + ' 行那一格，它离对称轴几格，右边就往后数几格。';
+  } else if (st.kind === 'pick') $('tip').textContent = '挑一个"没有转身"的：原图哪条边朝上，平移以后还是哪条边朝上。';
+  else $('tip').textContent = '先问自己两句：图形转身了没有？翻面了没有？转身没翻面是旋转，翻面了对折。';
+  window.SFX && window.SFX.coin(); updateHud();
+}
+function showAll() {
+  const st = cur(); if (!st) return;
+  if (st.kind === 'fill') {
+    st.target.forEach(p => { st.filled[keyOf(p.r, p.c)] = 1; });
+    paintFill(st);
+    $('tip').textContent = '绿色这些就是另一半。';
+  } else if (st.kind === 'pick') {
+    const els = $('figrow').children;
+    for (let i = 0; i < els.length; i++) if (st.cands[i].ok && els[i].classList) els[i].classList.add('good');
+    $('tip').textContent = '绿色那个是平移得到的。';
+  } else {
+    $('whyopts').innerHTML = '';
+    st.opts.forEach(o => {
+      const b = document.createElement('div'); b.className = 'opt ' + (o.ok ? 'ok' : 'dim');
+      const sp = document.createElement('span'); sp.textContent = (o.ok ? '✔ ' : '') + o.t;
+      b.appendChild(sp); $('whyopts').appendChild(b);
+    });
+  }
+}
+function finish() {
+  S.done = true;
+  updateHud();
+  S.score = normScore(S.idx, S.tries, S.bestCombo, S.hints, S.q.steps.length);
+  const stars = starsFor(S.score), rec = saveRun(GAME_ID, S.score, stars, S.bestCombo);
+  const r = $('result'); r.className = 'card hit';
+  r.innerHTML = '<div class="done-banner">' + starTxt(stars) + '</div>'
+    + '<div>本轮得分 <b>' + S.score + '</b>　' + (rec.isNew ? '🎉 新纪录！' : '最佳 ' + rec.best) + '</div>'
+    + '<div class="split"><span>试错 ' + S.tries + '</span><span>最高连击 ' + S.bestCombo + '</span><span>求助 ' + S.hints + '</span></div>'
+    + '<div class="sc">' + starLine(S.score) + '</div>';
+  window.SFX && window.SFX.coin(); boomAt(r, '#ffd166', 22); paintTop(GAME_ID);
+}
+function newRound() {
+  S.q = buildKind(String(S.unit));
+  if (!S.q) { toast('这轮没生成出来，再点一次换一轮', 'warn2'); return; }
+  S.idx = 0; S.tries = 0; S.hints = 0; S.combo = 0; S.bestCombo = 0; S.done = false; S.lock = 0; S.picked = -1;
+  S.t0 = Date.now();
+  $('result').className = 'card r-hide';
+  render();
+}
+
+/* ==================== 测试钩子 ==================== */
+function reset(q) {
+  S.q = q; S.idx = 0; S.tries = 0; S.hints = 0; S.combo = 0; S.bestCombo = 0; S.done = false; S.lock = 0; S.picked = -1;
+  q.steps.forEach(st => { if (st.kind === 'fill') st.filled = {}; });
+  render();
+}
+function solve(i) {
+  const st = S.q.steps[i]; if (!st) return;
+  S.lock = 0;
+  if (S.idx !== i) { S.idx = i; render(); }
+  if (st.kind === 'fill') {
+    st.filled = {};
+    st.target.forEach(p => { st.filled[keyOf(p.r, p.c)] = 1; });
+    paintFill(st); checkFill();
+  } else if (st.kind === 'pick') { render(); choose(st.okIdx); }
+  else chooseWhy(st.opts.findIndex(o => o.ok));
+}
+function steps(q) { return q.steps; }
+/* 方格纸本来就全画在屏上，"泄漏"由 inv/mirror.js 断言：
+   ① 第二档四个候选互不相同、只有一个没翻面 ② 第三档四句话只有一句真 ③ 第一档目标格不预先着色 */
+function secrets(q, i) { return []; }
+function done() { return S.done; }
+const GAME_ID = 'mirror';
+globalThis.__export && globalThis.__export({
+  GAME_ID, KINDS: UNITS.map((u, i) => String(i)), S, cur, buildKind, reset, solve, steps, secrets, done,
+  tapCell, checkFill, choose, chooseWhy, reveal, showAll, newRound,
+  mvT, mvCW, mvCCW, mv180, mvFlipV, mvFlipH, allTranslations, pickShape, sameSet, setStr, BASE_SHAPES, MOVES_WHY, UNITS, G,
+  fuzz: () => [
+    () => { const st = cur(); if (st && st.kind === 'fill') tapCell(ri(0, MR - 1), ri(4, MC - 1)); },
+    () => { const st = cur(); if (st && st.kind === 'fill') checkFill(); },
+    () => { const st = cur(); if (st && st.kind === 'pick') choose(ri(0, 3)); },
+    () => { const st = cur(); if (st && st.kind === 'why') chooseWhy(ri(0, st.opts.length - 1)); },
+    () => reveal(), () => newRound(), () => { S.lock = 0; },
+  ],
+});
+
+if (!globalThis.__noauto) {
+  fxInit(); swSound(); paintTop(GAME_ID);
+  $('btn-new').onclick = () => { window.SFX.keyClick(); newRound(); };
+  $('btn-check').onclick = () => { window.SFX.keyClick(); checkFill(); };
+  unitBar(UNITS, i => { S.unit = i; selectUnit(i); newRound(); });
+  clockOn(() => S.t0);
+  newRound();
+}
+
+/* ---------- 调试参数 ---------- */
+(function () {
+  const P = new URLSearchParams(location.search);
+  const sd = P.get('seed');
+  if (sd !== null) {
+    let x = Number(sd) | 0 || 1;
+    Math.random = () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; };
+  }
+  if (globalThis.__noauto) return;
+  const u = P.get('unit');
+  if (u !== null) { S.unit = Number(u); selectUnit(S.unit); }
+  newRound();
+  const f = P.get('fill');
+  if (f !== null) { const n = Number(f); for (let i = 0; i < n && S.idx < S.q.steps.length; i++) solve(S.idx); }
+  if (P.get('demo')) setInterval(() => { if (!S.done) solve(S.idx); else newRound(); }, 1400);
+  if (P.get('selftest')) {
+    const out = [];
+    /* 六种运动各自做一次，再连续转 4 次必须回到原图 */
+    let spinBad = 0;
+    BASE_SHAPES.forEach(b => {
+      let x = b;
+      for (let i = 0; i < 4; i++) x = mvCW(x);
+      if (!sameSet(x, b)) spinBad++;
+      if (!sameSet(mvFlipV(mvFlipV(b)), b)) spinBad++;
+      if (!sameSet(mv180(mv180(b)), b)) spinBad++;
+    });
+    out.push('运动规律自检：转 4 次回到原位、对折 2 次回到原位 ' + (spinBad ? '✗ 有 ' + spinBad + ' 处不对' : '✓ 正常'));
+    for (let k = 0; k < UNITS.length; k++) {
+      let bad = 0, sample = '';
+      for (let t = 0; t < 60; t++) {
+        const q = buildKind(String(k));
+        if (!q) { bad++; continue; }
+        if (!sample) sample = q.mode;
+        if (q.mode === 'fill') {
+          q.steps.forEach(st => {
+            st.target.forEach(p => { if (p.c <= 3) bad++; if (!st.given.some(g => g.r === p.r && MC - 1 - g.c === p.c)) bad++; });
+            if (st.given.some(p => p.c > 3)) bad++;
+          });
+        }
+        if (q.mode === 'pick') {
+          q.steps.forEach(st => {
+            const tr = allTranslations(st.src);
+            const good = st.cands.filter(c => tr[setStr(c.cells)]);
+            if (good.length !== 1 || !good[0].ok) bad++;
+            const seen = {};
+            st.cands.forEach(c => { if (seen[setStr(c.cells)]) bad++; seen[setStr(c.cells)] = 1; });
+          });
+        }
+        if (q.mode === 'why') {
+          q.steps.forEach(st => { if (st.flags.filter(Boolean).length !== 1) bad++; });
+        }
+      }
+      out.push(UNITS[k].label + '：' + (bad ? '✗ 有问题 ' + bad + ' 处' : '✓ 正常') + '（' + sample + '）');
+    }
+    S.unit = u !== null ? Number(u) : 0;
+    $('ask').innerHTML = '<pre id="selftest">' + out.join('\n') + '\n（?selftest=1 的自检，正常玩不会出现）</pre>';
+  }
+})();
+</script>
+</body>
+</html>

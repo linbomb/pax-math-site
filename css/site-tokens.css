@@ -1,0 +1,157 @@
+/* ===== Qoder Site 主题令牌 =====
+   Nudge 面板只能改根上的 --site-* 变量，所以每个页面的外观都要「吃到」这些变量才调得动。
+   build.py 会把本文件追加在每个页面自己的样式之后：选择器同名、文档顺序靠后，因此能覆盖
+   内联/外链样式，而不必改动已经验证过的页面逻辑。
+   浅色做题页（body.site-paper）：颜色 + 圆角 + 间距 + 字号 + 动效全跟主题走。
+   深色游戏与 Demo（.site-dark）：配色是画面的一部分（和画布同色系），只跟主题走圆角/间距/字号/动效。 */
+
+:root {
+  --site-bg: #e8eaef;
+  --site-fg: #1a1a1a;
+  --site-accent: #2563eb;
+  --site-on-accent: #ffffff;
+  --site-surface: #ffffff;
+  --site-muted: #666666;
+  --site-border: #c9ccd4;
+  --site-font: "Noto Sans CJK SC", "WenQuanYi Micro Hei", "Microsoft YaHei", sans-serif;
+  --site-radius: 6px;
+  --site-space: 1;
+  --site-type: 1;
+  --site-motion: 1;
+}
+
+/* ---------- 深色页：圆角 ---------- */
+body.site-dark .username-box,
+body.site-dark #overlay-box,
+body.site-dark .card,
+body.site-dark #board-card,
+body.site-dark #battle { border-radius: calc(var(--site-radius) + 6px); }
+
+body.site-dark .big-btn,
+body.site-dark .username-box input,
+body.site-dark .switch,
+body.site-dark .unit,
+body.site-dark .tag,
+body.site-dark .slot,
+body.site-dark .q,
+body.site-dark #keypad button,
+body.site-dark #opts button,
+body.site-dark #units button { border-radius: var(--site-radius); }
+
+body.site-dark .chip { border-radius: calc(var(--site-radius) - 2px); }
+
+/* ---------- 深色页：间距 ---------- */
+body.site-dark #app { padding: calc(10px * var(--site-space)) calc(12px * var(--site-space)); gap: calc(8px * var(--site-space)); }
+body.site-dark #topbar { gap: calc(8px * var(--site-space)); }
+body.site-dark #units { gap: calc(6px * var(--site-space)); }
+body.site-dark #main { gap: calc(12px * var(--site-space)); }
+body.site-dark #right { gap: calc(8px * var(--site-space)); }
+body.site-dark #board-card,
+body.site-dark .card { padding: calc(10px * var(--site-space)) calc(12px * var(--site-space)); }
+body.site-dark .username-box { padding: calc(32px * var(--site-space)) calc(40px * var(--site-space)); }
+body.site-dark .switch,
+body.site-dark .unit { padding: calc(5px * var(--site-space)) calc(9px * var(--site-space)); }
+
+/* ---------- 深色页：字号（只动标题和说明文字，竖式格子保持对齐不能缩放） ---------- */
+body.site-dark #topbar h1,
+body.site-dark .toolbar h1 { font-size: calc(16px * var(--site-type)); }
+body.site-dark .username-box h2 { font-size: calc(28px * var(--site-type)); }
+body.site-dark #proc { font-size: calc(13px * var(--site-type)); }
+body.site-dark .switch,
+body.site-dark .unit { font-size: calc(12px * var(--site-type)); }
+
+/* ---------- 深色页：动效（过渡写在常态上，按下时才吃得到 --site-motion） ---------- */
+body.site-dark .chip { animation-duration: calc(.35s * var(--site-motion)); }
+body.site-dark .slot.active,
+body.site-dark .q.active { animation-duration: calc(1.1s * var(--site-motion)); }
+body.site-dark .slot.shake { animation-duration: calc(.3s * var(--site-motion)); }
+body.site-dark .big-btn,
+body.site-dark #keypad button,
+body.site-dark #opts button,
+body.site-dark .unit,
+body.site-dark .switch { transition: background-color calc(.12s * var(--site-motion)), transform calc(.12s * var(--site-motion)), border-color calc(.12s * var(--site-motion)); }
+
+/* ---------- 浅色做题页：颜色 ---------- */
+body.site-paper {
+  background: var(--site-bg);
+  color: var(--site-fg);
+  font-family: var(--site-font);
+  gap: calc(14px * var(--site-space));
+  padding: calc(14px * var(--site-space));
+}
+body.site-paper #sheet,
+body.site-paper .card {
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+}
+body.site-paper #sheet h1 { font-size: calc(17px * var(--site-type)); }
+body.site-paper #sheet .sub,
+body.site-paper .cap,
+body.site-paper .note,
+body.site-paper #hint .tag,
+body.site-paper #stat { color: var(--site-muted); }
+
+body.site-paper #units button,
+body.site-paper #opts button,
+body.site-paper #keypad button {
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  color: var(--site-fg);
+}
+body.site-paper #units button.sel {
+  background: var(--site-accent);
+  border-color: var(--site-accent);
+  color: var(--site-on-accent);
+}
+body.site-paper #keypad button:active { background: color-mix(in srgb, var(--site-accent) 12%, var(--site-surface)); }
+body.site-paper .auto { color: var(--site-accent); }
+body.site-paper #stem .kind {
+  color: var(--site-accent);
+  border-color: color-mix(in srgb, var(--site-accent) 45%, var(--site-surface));
+  background: color-mix(in srgb, var(--site-accent) 7%, var(--site-surface));
+  border-radius: calc(var(--site-radius) - 3px);
+}
+body.site-paper #stem b { color: var(--site-fg); }
+
+/* ---------- 浅色做题页：卷面上的作答格 ---------- */
+body.site-paper .slot {
+  border: 1px dashed var(--site-border);
+  border-radius: calc(var(--site-radius) - 3px);
+  background: color-mix(in srgb, var(--site-accent) 4%, var(--site-surface));
+  color: var(--site-fg);
+}
+body.site-paper .slot.cur {
+  border-color: var(--site-accent);
+  background: color-mix(in srgb, var(--site-accent) 10%, var(--site-surface));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--site-accent) 20%, transparent);
+}
+body.site-paper .slot.done { border-color: transparent; background: transparent; color: var(--site-fg); }
+
+/* ---------- 浅色做题页：表格里的高亮、成功横幅 ---------- */
+body.site-paper table.pat th { background: color-mix(in srgb, var(--site-fg) 6%, var(--site-surface)); }
+body.site-paper .done-banner { border-radius: var(--site-radius); }
+
+/* ---------- 浅色做题页：间距 / 字号 / 动效 ---------- */
+body.site-paper #panel { gap: calc(10px * var(--site-space)); }
+body.site-paper .card { padding: calc(10px * var(--site-space)) calc(12px * var(--site-space)); }
+body.site-paper #sheet { padding: calc(22px * var(--site-space)) calc(26px * var(--site-space)) calc(30px * var(--site-space)); }
+body.site-paper #rows { gap: calc(5px * var(--site-space)) calc(10px * var(--site-space)); font-size: calc(24px * var(--site-type)); }
+body.site-paper #stem { font-size: calc(18.5px * var(--site-type)); }
+body.site-paper #hint { font-size: calc(14px * var(--site-type)); }
+body.site-paper #opts { gap: calc(6px * var(--site-space)); }
+body.site-paper #opts button { font-size: calc(16px * var(--site-type)); padding: calc(9px * var(--site-space)) calc(10px * var(--site-space)); }
+body.site-paper #keypad { gap: calc(6px * var(--site-space)); }
+body.site-paper #keypad button { font-size: calc(19px * var(--site-type)); }
+body.site-paper .slot.shake,
+body.site-paper #opts button.wrong { animation-duration: calc(.3s * var(--site-motion)); }
+body.site-paper #keypad button,
+body.site-paper #opts button,
+body.site-paper #units button { transition: background-color calc(.12s * var(--site-motion)), transform calc(.12s * var(--site-motion)), border-color calc(.12s * var(--site-motion)); }
+
+/* ---------- 系统要求「减少动态效果」时，令牌里的动效整体归零 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root { --site-motion: 0; }
+  * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

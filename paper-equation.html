@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>第五单元做题页 · 用字母表示数和数量关系（卷面标准）</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; gap: 14px; padding: 14px;
+    background: #e8eaef; color: #1a1a1a;
+    font-family: "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif;
+  }
+  /* ---------- 左：试卷纸 ---------- */
+  #sheetwrap { flex: 1 1 auto; min-width: 0; overflow: auto; }
+  #sheet {
+    background: #fff; border: 1px solid #c9ccd4; border-radius: 4px;
+    box-shadow: 0 2px 10px rgba(20,30,60,.10);
+    padding: 22px 26px 30px; min-height: calc(100vh - 28px);
+    font-family: "Liberation Serif", "Times New Roman", "DejaVu Serif", "Nimbus Roman", "Songti SC", serif;
+  }
+  #sheet h1 { font-size: 17px; margin: 0 0 4px; letter-spacing: 1px; }
+  #sheet .sub { font-size: 12.5px; color: #666; margin: 0 0 16px; line-height: 1.65;
+    font-family: "Noto Sans CJK SC", sans-serif; }
+  #stem { font-size: 18.5px; line-height: 2.3; margin: 4px 0 10px; }
+  #stem .kind { display: inline-block; font-size: 12.5px; color: #1d4ed8; background: #eff6ff;
+    border: 1px solid #bfdbfe; border-radius: 3px; padding: 1px 8px; margin-right: 6px;
+    font-family: "Noto Sans CJK SC", sans-serif; }
+  #stem .ctx { color: #334155; }
+  #stem b { color: #000; }
+  /* 卷面上的作答空格 */
+  .slot { display: inline-block; min-width: 60px; height: 30px; padding: 0 8px; margin: 0 3px;
+    border: 1px dashed #b6c2d6; border-radius: 3px; background: #f7fafe; vertical-align: middle;
+    text-align: center; font-size: 18px; line-height: 28px; cursor: pointer; user-select: none;
+    font-family: "Liberation Serif", "Times New Roman", "DejaVu Serif", serif; }
+  .slot.wide { min-width: 128px; }
+  .slot.cur { border-color: #2563eb; background: #eaf2ff; box-shadow: 0 0 0 2px rgba(37,99,235,.18); }
+  .slot.done { border-color: transparent; background: transparent; color: #111; font-weight: 700; }
+  .slot.shake { animation: sh .3s; border-color: #dc2626; background: #fee2e2; }
+  @keyframes sh { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  /* 分步卷面：4 列网格，等号天然上下对齐，结构上连不了等 */
+  #rows { display: grid; grid-template-columns: 62px auto 30px auto; gap: 5px 10px; align-items: center;
+    font-size: 24px; font-weight: 700; padding: 10px 0 2px; width: max-content; max-width: 100%; }
+  .r-pre { text-align: left; white-space: nowrap; }
+  .r-lhs { text-align: right; white-space: nowrap; }
+  .r-eq { text-align: center; color: #475569; }
+  .r-rhs { text-align: left; white-space: nowrap; }
+  .r-hide { visibility: hidden; }
+  .auto { color: #2563eb; }
+  /* 规律表 */
+  table.pat { border-collapse: collapse; margin: 4px 0; font-size: 17px; }
+  table.pat th, table.pat td { border: 1px solid #94a3b8; padding: 7px 12px; text-align: center; min-width: 64px; }
+  table.pat th { background: #f1f5f9; font-weight: 700; }
+  /* 看图列式：卷面上的图用 CSS 画，不用图片 */
+  .bal, .segbox, .fig { font-family: "Noto Sans CJK SC", sans-serif; }
+  .bal { position: relative; width: 360px; margin: 12px 0 0; }
+  .bal .beam { position: relative; height: 7px; background: #334155; border-radius: 4px; }
+  .bal .beam::before, .bal .beam::after { content: ''; position: absolute; top: 7px; width: 2px; height: 22px; background: #94a3b8; }
+  .bal .beam::before { left: 22px; } .bal .beam::after { right: 22px; }
+  .bal .post { width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent;
+    border-bottom: 26px solid #334155; margin: 0 auto; }
+  .bal .foot { width: 66px; height: 6px; background: #334155; border-radius: 3px; margin: 0 auto; }
+  .bal .pans { display: flex; justify-content: space-between; margin-top: 22px; }
+  .pan { width: 140px; border: 2px solid #475569; border-top: none; border-radius: 0 0 16px 16px;
+    background: #f8fafc; padding: 7px 6px 9px; text-align: center; }
+  .pan .tag { display: block; font-size: 11.5px; color: #64748b; margin-bottom: 4px; }
+  .blk { display: inline-block; border: 1px solid #64748b; background: #fff; border-radius: 4px; padding: 2px 7px;
+    margin: 2px; font-size: 14.5px; font-family: "Liberation Serif", "Times New Roman", "DejaVu Serif", serif; }
+  .blk.v { border-color: #1d4ed8; color: #1d4ed8; background: #eff6ff; font-weight: 700; }
+  .segbox { display: block; width: fit-content; margin: 12px 0 0; }
+  .srow { display: flex; align-items: center; gap: 10px; }
+  .srow + .srow { margin-top: 12px; }
+  .rl { width: 40px; font-size: 12.5px; color: #475569; text-align: right; }
+  .segs { display: flex; }
+  .segs i { font-style: normal; box-sizing: border-box; width: 64px; height: 36px; line-height: 32px; text-align: center;
+    border: 2px solid #1d4ed8; background: #eff6ff; color: #1d4ed8; font-weight: 700; font-size: 16px;
+    font-family: "Liberation Serif", "Times New Roman", "DejaVu Serif", serif; }
+  .segs i + i { margin-left: -2px; }
+  .segs i.k { border-color: #475569; background: #f1f5f9; color: #334155; }
+  .segs i.wide { width: 188px; }
+  .brace { height: 12px; border: 2px solid #475569; border-top: none; }
+  .tot { text-align: center; font-size: 12.5px; color: #334155; margin-top: 5px; }
+  .cap { font-size: 12.5px; color: #64748b; margin-top: 7px; }
+  .note { font-size: 12.5px; color: #3f5470; margin-top: 20px; line-height: 1.8;
+    font-family: "Noto Sans CJK SC", sans-serif; border-left: 3px solid #dbeafe; padding-left: 9px; }
+  .note b { color: #1d4ed8; }
+  .done-banner { margin-top: 14px; padding: 10px 14px; border-radius: 4px; font-size: 15px;
+    background: #ecfdf5; border: 1px solid #6ee7b7; color: #047857; display: none; line-height: 1.75;
+    font-family: "Noto Sans CJK SC", sans-serif; }
+  .done-banner.show { display: block; }
+  .done-banner .chain { font-size: 13.5px; color: #14532d; margin-top: 6px; }
+  /* ---------- 右：操作台 ---------- */
+  #panel { width: 336px; flex: 0 0 336px; display: flex; flex-direction: column; gap: 10px; }
+  .card { background: #fff; border: 1px solid #c9ccd4; border-radius: 6px; padding: 10px 12px; }
+  #units { display: flex; flex-wrap: wrap; gap: 6px; }
+  #units button { font-size: 12.5px; padding: 6px 8px; border-radius: 4px; border: 1px solid #c9ccd4;
+    background: #f4f5f8; cursor: pointer; }
+  #units button.sel { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  #hint { font-size: 14px; min-height: 96px; line-height: 1.6; }
+  #hint .tag { font-size: 12px; color: #888; margin-bottom: 5px; }
+  #hint b { color: #1d4ed8; }
+  #hint .warn { color: #b45309; }
+  #hint .buf { margin-top: 7px; font-size: 21px; font-weight: 700; color: #111; min-height: 26px;
+    font-family: "Liberation Serif", "Times New Roman", "DejaVu Serif", serif; word-break: break-all; }
+  #opts { display: flex; flex-direction: column; gap: 6px; }
+  #opts button { text-align: left; font-size: 16px; padding: 9px 10px; border-radius: 5px;
+    border: 1px solid #c9ccd4; background: #f4f5f8; cursor: pointer;
+    font-family: "Liberation Serif", "Times New Roman", "DejaVu Serif", "Noto Sans CJK SC", serif; }
+  #opts button:active { transform: scale(.98); }
+  #opts button.wrong { animation: sh .3s; border-color: #dc2626; background: #fee2e2; }
+  #keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #keypad button { height: 43px; font-size: 19px; font-weight: 700; border: 1px solid #c9ccd4;
+    border-radius: 6px; background: #f4f5f8; cursor: pointer;
+    font-family: "Liberation Serif", "Times New Roman", "DejaVu Serif", "Noto Sans CJK SC", serif; }
+  #keypad button:active { transform: scale(.94); background: #dbeafe; }
+  #keypad button.fn { font-size: 15px; background: #eef0f4; }
+  #keypad button.empty { visibility: hidden; }
+  /* 演示模式（?auto=1）：让要按的键亮起来，录 GIF 时看得出按了哪一下 */
+  #keypad button.press, #opts button.press { background: #fde68a; border-color: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245,158,11,.35); transform: scale(1.05); }
+  #stat { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; color: #444; }
+  #stat span { background: #f4f5f8; border: 1px solid #dde0e7; border-radius: 4px; padding: 3px 7px; }
+  .rowbtns { display: flex; gap: 6px; margin-top: 10px; }
+  .rowbtns button { flex: 1; font-size: 13px; padding: 8px; border-radius: 5px; border: 1px solid #c9ccd4; background: #fff; cursor: pointer; }
+  #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #1f2937; color: #fff;
+    padding: 9px 16px; border-radius: 6px; font-size: 14.5px; opacity: 0; transition: opacity .25s;
+    pointer-events: none; z-index: 9; max-width: 72%; }
+  #toast.show { opacity: 1; }
+</style>
+
+<link rel="stylesheet" href="css/site-tokens.css?v=2">
+</head>
+<body class="site-paper">
+  <div id="sheetwrap">
+    <div id="sheet">
+      <h1>人教版五上 · 第五单元 用字母表示数和数量关系（按卷面标准）</h1>
+      <p class="sub">黑字是卷子印好的；<span style="color:#111">虚线格</span>全部由你自己写；<span style="color:#2563eb">蓝色</span>的字是系统替你写在卷面上的。</p>
+      <div id="stem"></div>
+      <div id="rows"></div>
+      <div id="tbl"></div>
+      <div class="note" id="note"></div>
+      <div class="done-banner" id="banner"></div>
+    </div>
+  </div>
+
+  <div id="panel">
+    <div class="card"><div id="units"></div></div>
+    <div class="card"><div id="hint">…</div></div>
+    <div class="card"><div id="opts"></div><div id="keypad"></div></div>
+    <div class="card">
+      <div id="stat"></div>
+      <div class="rowbtns">
+        <button id="btn-new">🔄 换一题</button>
+        <button id="btn-check">📖 看整题卷面</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast"></div>
+
+<script>
+/* =========================================================================
+ * 第五单元做题页（无游戏层）
+ * 卷面依据（2026-11-26 核对 2026 秋新教材，杭州五年级在用）：
+ *  · 《简易方程》单元已取消；本册第 5 单元 = 用字母表示数和数量关系（10 课时）
+ *  · 等式的性质、「利用等式的性质求未知数」仍在这一单元（例 3 第(3)小题，第 4 课时）
+ *  · 旧版的「方程的意义 / 解稍复杂的方程 / 列方程解应用题」已移出小学 → 这里不做
+ *  · 简写：数字写在字母前、乘号省略或写「·」；1×x 写成 x；a×a 写成 a²
+ *  · 代入求值：写原式 → 代入（数字相乘把乘号写回来）→ 分步算；得数不带字母
+ *  · 求未知数：只用等式性质（课本不教移项），每步等号上下对齐，x 的值不写单位
+ *  · 看图列等量关系式：天平平衡／线段图，新教材第 5 单元「等式的认识及列等量关系式」的考法
+ *  · 选一选：卷面括号里填「序号」，不是抄选项文字
+ * ========================================================================= */
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[ri(0, a.length - 1)];
+function shuffle(a) { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = ri(0, i); const t = r[i]; r[i] = r[j]; r[j] = t; } return r; }
+function N(v) { return String(Math.round(v * 1e6) / 1e6); }
+const Rnd = v => Math.round(v * 1e6) / 1e6;
+const MI = '－', PL = '＋', TM = '×', DV = '÷';
+
+/* ---------- 一次式：{c:常数, v:{字母(可带²):系数}} ---------- */
+function pConst(n) { return { c: n, v: {} }; }
+function pVar(k, sq) { const v = {}; v[k + (sq ? '²' : '')] = 1; return { c: 0, v: v }; }
+function pKeys(A) { return Object.keys(A.v).filter(k => A.v[k] !== 0); }
+function pAdd(A, B, sgn) {
+  const r = { c: A.c + sgn * B.c, v: {} };
+  Object.keys(A.v).forEach(k => { r.v[k] = A.v[k]; });
+  Object.keys(B.v).forEach(k => { r.v[k] = (r.v[k] || 0) + sgn * B.v[k]; });
+  return r;
+}
+function pScale(A, s) { const r = { c: A.c * s, v: {} }; Object.keys(A.v).forEach(k => { r.v[k] = A.v[k] * s; }); return r; }
+function pMul(A, B, explicit) {
+  const ka = pKeys(A).length, kb = pKeys(B).length;
+  if (ka && kb) return { err: 'nl' };                                  // 字母乘字母：本单元不出现
+  const poly = ka ? A : B, scalar = ka ? B : A;
+  if (explicit && pKeys(poly).length) return { err: 'unsimp' };         // 数×字母 还把乘号写出来
+  return { p: pScale(poly, scalar.c) };
+}
+function pEq(A, B) {
+  if (Math.abs(A.c - B.c) > 1e-9) return false;
+  const ks = pKeys(A).concat(pKeys(B)).filter((k, i, arr) => arr.indexOf(k) === i);
+  return ks.every(k => Math.abs((A.v[k] || 0) - (B.v[k] || 0)) < 1e-9);
+}
+function pStr(A) {
+  const terms = pKeys(A).sort().map(k => {
+    const c = A.v[k];
+    return { neg: c < 0, txt: (Math.abs(c) === 1 ? '' : N(Math.abs(c))) + k };
+  });
+  if (A.c !== 0) terms.push({ neg: A.c < 0, txt: N(Math.abs(A.c)) });
+  if (!terms.length) return '0';
+  return (terms[0].neg ? MI : '') + terms[0].txt + terms.slice(1)
+    .map(t => (t.neg ? ' ' + MI + ' ' : ' ' + PL + ' ') + t.txt).join('');
+}
+function clean(s) {
+  return String(s).replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')')
+    .replace(/—|–/g, MI).replace(/－/g, MI).replace(/＋/g, PL)
+    .replace(/\*/g, TM).replace(/·/g, TM).replace(/÷/g, DV);
+}
+function tokenize(s) {
+  const c = clean(s).split(''), out = []; let i = 0;
+  while (i < c.length) {
+    const ch = c[i];
+    if ((ch >= '0' && ch <= '9') || ch === '.') {
+      let n = ''; while (i < c.length && ((c[i] >= '0' && c[i] <= '9') || c[i] === '.')) n += c[i++];
+      if (!/^(\d+(\.\d*)?|\.\d+)$/.test(n)) return { err: 'syntax' };
+      out.push({ t: 'n', v: parseFloat(n) }); continue;
+    }
+    if (/[a-zA-Z]/.test(ch)) { let k = ch.toLowerCase(); i++; let sq = false; if (c[i] === '²') { sq = true; i++; } out.push({ t: 'v', k: k, sq: sq }); continue; }
+    if (ch === PL || ch === '+') { out.push({ t: '+' }); i++; continue; }
+    if (ch === MI || ch === '-') { out.push({ t: '-' }); i++; continue; }
+    if (ch === TM || ch === DV || ch === '(' || ch === ')') { out.push({ t: ch }); i++; continue; }
+    return { err: 'char', c: ch };
+  }
+  return { toks: out };
+}
+function parseExpr(s) {
+  const T = tokenize(s); if (T.err) return T;
+  const tk = T.toks; let i = 0, bad = null;
+  const peek = () => tk[i];
+  const starts = () => { const p = peek(); return !!p && (p.t === 'n' || p.t === 'v' || p.t === '('); };
+  function factor() {
+    const p = peek();
+    if (!p) { bad = 'syntax'; return pConst(0); }
+    if (p.t === 'n') { i++; return pConst(p.v); }
+    if (p.t === 'v') { i++; return pVar(p.k, p.sq); }
+    if (p.t === '+') { i++; return factor(); }
+    if (p.t === '-') { i++; return pScale(factor(), -1); }
+    if (p.t === '(') { i++; const e = expr(); if (peek() && peek().t === ')') { i++; return e; } bad = bad || 'syntax'; return e; }
+    bad = 'syntax'; return pConst(0);
+  }
+  function term() {
+    let a = factor();
+    for (;;) {
+      if (bad) break;
+      const p = peek();
+      if (p && p.t === TM) { i++; const b = factor(); const r = pMul(a, b, true); if (r.err) { bad = r.err; break; } a = r.p; continue; }
+      if (p && p.t === DV) { i++; const b = factor(); if (pKeys(b).length) { bad = 'divvar'; break; } if (!b.c) { bad = 'syntax'; break; } a = pScale(a, 1 / b.c); continue; }
+      if (starts()) {
+        if (pKeys(a).length && peek().t === 'n') { bad = 'order'; break; }      // x4：数字要在前
+        const b = factor(); const r = pMul(a, b, false); if (r.err) { bad = r.err; break; } a = r.p; continue;
+      }
+      break;
+    }
+    return a;
+  }
+  function expr() {
+    let a = term();
+    for (;;) {
+      if (bad) break;
+      const p = peek();
+      if (p && p.t === '+') { i++; a = pAdd(a, term(), 1); continue; }
+      if (p && p.t === '-') { i++; a = pAdd(a, term(), -1); continue; }
+      break;
+    }
+    return a;
+  }
+  const r = expr();
+  if (bad) return { err: bad };
+  if (peek()) return { err: 'syntax' };
+  return { p: r };
+}
+const ERRMSG = {
+  order: '数字要写在字母<b>前面</b>：4 乘 x 要写成 4x',
+  unsimp: '数与字母相乘，乘号要<b>省略不写</b>（数字写在前面）',
+  nl: '字母乘字母这一单元不用；两个相同字母相乘写 a²',
+  divvar: '除数里不能含字母',
+  char: '卷面上写不出这个符号，换个写法',
+  syntax: '这个式子看不明白，检查括号和运算符号'
+};
+/* 把 '3x＋5'、'2(x＋3)' 里的 x 换成数：数字紧贴字母时把乘号补回来 */
+function substX(s, x) {
+  let t = clean(s);
+  t = t.replace(/(\d)\(/g, (m, d) => d + TM + '(');
+  t = t.replace(/(\d)x/g, (m, d) => d + TM + x);
+  t = t.replace(/x/g, x);
+  return t.replace(/\+/g, PL).replace(/-/g, MI).replace(/\*/g, TM).replace(/\//g, DV);
+}
+
+/* ---------- 通用小工具 ---------- */
+function slotHTML(i, wide) { return `<span class="slot${wide ? ' wide' : ''}" data-si="${i}"><span class="dv"></span></span>`; }
+function optSet(list) { return shuffle(list).map((o, i) => ({ lab: 'ABCD'[i], t: o.t, ok: !!o.ok, why: o.why || '' })); }
+function dedupeOpts(list) {                     // 按文字去重，保证 A/B/C/D 不重复、够 3~4 个
+  const seen = {}, out = [];
+  list.forEach(o => { const k = clean(o.t); if (!seen[k] && o.t) { seen[k] = 1; out.push(o); } });
+  return out;
+}
+function reviewOf(opts) {
+  return opts.map(o => `${o.lab}．${o.t}${o.ok ? ' ✓' : ''}${o.why ? '　<span style="color:#64748b">' + o.why + '</span>' : ''}`).join('<br>');
+}
+
+/* =========================================================================
+ * 题库
+ * ========================================================================= */
+const POOL_A = [
+  { q: '下面各式中，乘号省略得正确的是（ ）。', opts: [
+    { t: 'a×3＝a3', why: '数字要写在字母前面，应是 3a' },
+    { t: '1×x＝1x', why: '1 与字母相乘，1 省略不写，应写 x' },
+    { t: 'a×3＝3a', ok: 1, why: '数字写在字母前面、乘号省略，这就是规范写法' },
+    { t: 'b×b＝2b', why: '两个相同的字母相乘要写成 b²；2b 表示 b＋b' }] },
+  { q: '下面每组中的两个式子，结果<b>一定</b>相等的是（ ）。', opts: [
+    { t: 'a² 和 2a', why: '只有 a＝0 或 a＝2 时才相等' },
+    { t: 'a＋a 和 2a', ok: 1, why: '2 个 a 相加就是 2a，a 是几都成立' },
+    { t: 'b×b 和 2b', why: 'b×b 是 b²' },
+    { t: 'c＋c 和 c²', why: 'c＋c 是 2c' }] },
+  { q: 'm×4 用简便写法应写成（ ）。', opts: [
+    { t: '4m', ok: 1, why: '数字写前面、乘号省略' },
+    { t: 'm4', why: '数字要写在字母前面' },
+    { t: 'm×4', why: '乘号没省略，数字还在后面' },
+    { t: '16m', why: 'm×4 是 4 个 m，不是 16 个 m' }] },
+  { q: 'a² 表示（ ）。', opts: [
+    { t: '2 个 a 相加', why: '2 个 a 相加是 2a' },
+    { t: '2 个 a 相乘', ok: 1, why: 'a²＝a×a，读作 a 的平方' },
+    { t: 'a 的 2 倍', why: 'a 的 2 倍是 2a' },
+    { t: 'a＋2', why: '那是 a 加 2' }] },
+  { q: '当 a＝6 时，a² 与 2a 相比（ ）。', opts: [
+    { t: 'a² 大', ok: 1, why: 'a²＝6×6＝36，2a＝12，36 大' },
+    { t: '2a 大', why: '2a＝12，比 36 小' },
+    { t: '一样大', why: '只有 a＝0 或 a＝2 时才一样大' },
+    { t: '无法比较', why: '两个都能算出来，可以比' }] },
+  { q: '长方形的长是 a、宽是 b，周长 C 的正确写法是（ ）。', opts: [
+    { t: 'C＝2(a＋b)', ok: 1, why: '(a＋b)×2 —— 数字写在括号前面，乘号省略' },
+    { t: 'C＝(a＋b)2', why: '数字要写在括号前面' },
+    { t: 'C＝a＋b×2', why: '这样只把宽乘了 2' },
+    { t: 'C＝4(a＋b)', why: '四条边不能各乘两遍' }] },
+  { q: '「x 是某数的 3 倍，求某数」可以表示为（ ）。', opts: [
+    { t: 'x÷3', ok: 1, why: '某数的 3 倍才是 x，求某数要用 x÷3' },
+    { t: '3x', why: '3x 是 x 的 3 倍，方向找反了' },
+    { t: 'x＋3', why: '倍不是加' },
+    { t: 'x－3', why: '倍不是减' }] }
+];
+function buildA() {
+  const it = pick(POOL_A), opts = optSet(it.opts);
+  return {
+    view: 'stem', kindLabel: '选一选',
+    stem: `<span class="kind">一、选一选（把序号填在括号里）</span><br>${it.q.replace('（ ）', slotHTML(0))}`,
+    steps: [{ kind: 'choice', slot: 0, opts: opts, reveal: opts.filter(o => o.ok)[0].lab,
+      ask: '括号里填的是<b>序号</b>（A/B/C/D），不是抄选项文字。' }],
+    note: '简写规定：数与字母相乘，<b>数字写在前面</b>、乘号省略或写成「·」；1×x 直接写 x；a×a 写成 a²，不要和 2a 混（a² 是相乘，2a 是相加）。',
+    review: reviewOf(opts)
+  };
+}
+
+const POOL_B = [
+  { ctx: '学校有 x 个排球，篮球的个数是排球的 3 倍，排球的个数比足球多 10 个。', q: '3x 表示（ ）。', opts: [
+    { t: '篮球的个数', ok: 1, why: '排球 x 个，篮球是它的 3 倍' },
+    { t: '足球的个数', why: '足球是 x－10 个' },
+    { t: '篮球和排球一共有多少个', why: '那是 3x＋x＝4x' },
+    { t: '排球和足球一共有多少个', why: '那是 x＋(x－10)＝2x－10' }] },
+  { ctx: '学校有 x 个排球，篮球的个数是排球的 3 倍，排球的个数比足球多 10 个。', q: 'x－10 表示（ ）。', opts: [
+    { t: '足球有多少个', ok: 1, why: '排球比足球多 10 个，反过来足球就是 x－10' },
+    { t: '篮球有多少个', why: '篮球是 3x 个' },
+    { t: '排球比足球多多少个', why: '多 10 个，直接写 10' },
+    { t: '足球比篮球少多少个', why: '那要用 3x－(x－10)' }] },
+  { ctx: '买 a 千克苹果，每千克 5 元；又买 b 千克香蕉，每千克 4 元。', q: '5a＋4b 表示（ ）。', opts: [
+    { t: '买苹果和香蕉一共付多少元', ok: 1, why: '5a 是苹果的钱，4b 是香蕉的钱，合起来是总钱数' },
+    { t: '买苹果付多少元', why: '那只看 5a' },
+    { t: '一共买多少千克', why: '千克数是 a＋b' },
+    { t: '香蕉比苹果贵多少元', why: '比多少要用减法' }] },
+  { ctx: '亮亮家到学校 600 米，他每分钟走 60 米，走了 t 分钟（t≤10）。', q: '600－60t 表示（ ）。', opts: [
+    { t: '这时离学校还有多少米', ok: 1, why: '总路程 600 米减去已经走的 60t 米' },
+    { t: '已经走了多少米', why: '已经走的是 60t' },
+    { t: '一共要走多少米', why: '一共 600 米，是已知数' },
+    { t: '走 1 米要用多少分', why: '那是 t÷60' }] },
+  { ctx: '合唱小组女生有 30 人，比男生少 x 人。', q: '30＋x 表示（ ）。', opts: [
+    { t: '男生有多少人', ok: 1, why: '女生比男生少 x 人，男生就是 30＋x 人' },
+    { t: '一共有多少人', why: '一共是 30＋(30＋x)＝60＋x' },
+    { t: '女生有多少人', why: '女生 30 人是已知数' },
+    { t: '男生比女生少多少人', why: '男生比女生<b>多</b> x 人' }] },
+  { ctx: '一辆汽车每小时行 v 千米，行驶了 5 小时。', q: '5v 表示（ ）。', opts: [
+    { t: '5 小时一共行多少千米', ok: 1, why: '路程＝速度×时间' },
+    { t: '行 1 千米要多少小时', why: '那是 5÷v' },
+    { t: '还剩多少千米', why: '题目没给总路程' },
+    { t: '每小时行多少千米', why: '每小时行 v 千米' }] }
+];
+function buildB() {
+  const it = pick(POOL_B), opts = optSet(it.opts);
+  return {
+    view: 'stem', kindLabel: '选一选',
+    stem: `<span class="kind">二、读情境选一选（填序号）</span><br><span class="ctx">${it.ctx}</span>${it.q.replace('（ ）', slotHTML(0))}`,
+    steps: [{ kind: 'choice', slot: 0, opts: opts, reveal: opts.filter(o => o.ok)[0].lab,
+      ask: '先想清「谁是谁的几倍、谁比谁多几」，再算这个式子算出来的是<b>哪一件事</b>。' }],
+    note: '这一类最常见的错是<b>关系找反</b>：「比 x 多 a」写 x＋a，「x 的 a 倍」写 ax；「女生比男生少 x 人」意味着男生是 30＋x，不是 30－x。',
+    review: reviewOf(opts)
+  };
+}
+
+const POOL_C = [
+  { q: '一根铁丝长 a 米，剪去 8 米后还剩（ ）米。', p: () => pAdd(pVar('a'), pConst(8), -1), letters: ['a'], tip: '剪去就是减去，剩下的比 a 少' },
+  { q: '一个两位数，十位上的数字是 b、个位上的数字是 a，这个两位数是（ ）。', p: () => pAdd(pScale(pVar('b'), 10), pVar('a'), 1), letters: ['a', 'b'], tip: '十位上的 b 表示 10 个 b，不是 b' },
+  { q: '一个三位数，百位是 a、十位是 b、个位是 c，这个三位数是（ ）。', p: () => pAdd(pAdd(pScale(pVar('a'), 100), pScale(pVar('b'), 10), 1), pVar('c'), 1), letters: ['a', 'b', 'c'], tip: '每一位都要乘它所在数位的值' },
+  { q: '长方形的长是 a 厘米、宽是 b 厘米，它的周长是（ ）厘米。', p: () => pScale(pAdd(pVar('a'), pVar('b'), 1), 2), letters: ['a', 'b'], tip: '周长＝(长＋宽)×2：先加、再乘' },
+  { q: '一辆汽车每小时行 v 千米，5 小时行（ ）千米。', p: () => pScale(pVar('v'), 5), letters: ['v'], tip: '路程＝速度×时间' },
+  { q: '一本书每天看 10 页，t 天正好看完，这本书有（ ）页。', p: () => pScale(pVar('t'), 10), letters: ['t'], tip: '总页数＝每天看的页数×天数' },
+  { q: '小丽今年 a 岁，爸爸比小丽大 26 岁，爸爸今年（ ）岁。', p: () => pAdd(pVar('a'), pConst(26), 1), letters: ['a'], tip: '比…大用加' },
+  { q: '一本故事书有 m 页，每天看 12 页，看了 n 天，还剩（ ）页。', p: () => pAdd(pVar('m'), pScale(pVar('n'), 12), -1), letters: ['m', 'n'], tip: '先看已一共看了 12n 页，再从总页数里减去' },
+  { q: '每本练习本 x 元，买 6 本，付给营业员 20 元，应找回（ ）元。', p: () => pAdd(pConst(20), pScale(pVar('x'), 6), -1), letters: ['x'], tip: '找回＝付出的－花掉的' },
+  { q: '美术小组有男生 x 人，女生人数比男生的 2 倍多 3 人，女生有（ ）人。', p: () => pAdd(pScale(pVar('x'), 2), pConst(3), 1), letters: ['x'], tip: '「比 x 的 2 倍多 3」是 2x＋3，不是 2x－3' },
+  { q: '食堂运来 200 千克煤，烧了 t 天，每天烧 25 千克，还剩（ ）千克。', p: () => pAdd(pConst(200), pScale(pVar('t'), 25), -1), letters: ['t'], tip: '烧掉的是 25t 千克' },
+  { q: '一个正方形的边长是 a 厘米，它的面积是（ ）平方厘米。', p: () => pVar('a', true), letters: ['a'], sq: 1, tip: '面积＝边长×边长：两个相同的字母相乘，要写成平方的形式' }
+];
+function buildC() {
+  const it = pick(POOL_C), expect = it.p();
+  return {
+    view: 'stem', kindLabel: '填一填',
+    stem: `<span class="kind">三、用字母表示数量关系</span><br>${it.q.replace('（ ）', slotHTML(0, true))}`,
+    steps: [{ kind: 'expr', slot: 0, expect: expect, letters: it.letters, sq: it.sq, reveal: pStr(expect),
+      ask: `用右边的键把式子拼出来，拼完按 ✔。想一下：<b>${it.tip}</b>` }],
+    note: '数字与字母相乘：数字写在前面、乘号省略（2 乘 a 写 2a）；加、减、除号<b>不能</b>省略；带单位的，单位卷面已经印在括号后面，式子里不要再写字母以外的文字。',
+    answerText: pStr(expect)
+  };
+}
+
+const POOL_H = [
+  { fig: 'bal', lead: '一台天平，左右两个托盘里放着木块和砝码，天平保持平衡。', lab: ['左边', '右边'],
+    L: { tag: '左盘', items: ['40 克', '60 克'] }, R: { tag: '右盘', items: ['x 克', '30 克'] },
+    cap: '每个方块上印着它的质量（克）。', letters: ['x'],
+    lp: () => pAdd(pConst(40), pConst(60), 1), lr: '40＋60',
+    rp: () => pAdd(pVar('x'), pConst(30), 1), rr: 'x＋30', g: [0, 0],
+    askL: '天平平衡，说明<b>左盘的总质量＝右盘的总质量</b>。先写等号左边：左盘两样东西合起来多重？',
+    askR: '再写等号右边：右盘里那个木块和砝码合起来怎么写？（含字母的一边照图写，不要把 x 换成数）' },
+
+  { fig: 'bal', lead: '一架天平：左盘放着两块<b>一样重</b>的木块，右盘放着一个砝码，天平平衡。', lab: ['左边', '右边'],
+    L: { tag: '左盘', items: ['x 克', 'x 克'] }, R: { tag: '右盘', items: ['150 克'] },
+    cap: '两块木块完全一样重。', letters: ['x'],
+    lp: () => pScale(pVar('x'), 2), lr: '2x',
+    rp: () => pConst(150), rr: '150', g: [0, 1],
+    askL: '左盘是<b>两个相同的字母相加</b>，合并以后再写：数字写在字母前面、乘号不写。',
+    askR: '右盘的数图上已经印着，照它写。' },
+
+  { fig: 'bal', lead: '天平平衡：左盘是 1 个木块加 1 个砝码，右盘是 3 个<b>同样的</b>砝码。', lab: ['左边', '右边'],
+    L: { tag: '左盘', items: ['x 克', '25 克'] }, R: { tag: '右盘', items: ['20 克', '20 克', '20 克'] },
+    cap: '右盘 3 个砝码一样重。', letters: ['x'],
+    lp: () => pAdd(pVar('x'), pConst(25), 1), lr: 'x＋25',
+    rp: () => pConst(60), rr: '20×3', g: [0, 0],
+    askL: '左盘的木块和砝码合起来，用式子写在等号左边。',
+    askR: '右盘是几块一样的砝码：写成「每块重×块数」，或者直接写成总重，都对。' },
+
+  { fig: 'seg', lead: '一条线段被截成 <b>4 段一样长</b>的小段。', lab: ['4 段合起来', '总长'],
+    cells: [['x', 1], ['x', 1], ['x', 1], ['x', 1]], total: '一共 96 厘米',
+    cap: '每段长 x 厘米。', letters: ['x'],
+    lp: () => pScale(pVar('x'), 4), lr: '4x',
+    rp: () => pConst(96), rr: '96', g: [0, 1],
+    askL: '等号左边写 4 段合起来的长度：<b>段数写在字母前面、乘号省略</b>。',
+    askR: '等号右边写总长，图上已经印着。' },
+
+  { fig: 'seg', lead: '一条线段分成 3 段，其中<b>两段的长度相同</b>（都是 x 米）。', lab: ['3 段合起来', '总长'],
+    cells: [['x', 1], ['x', 1], ['40', 0]], total: '一共 100 米',
+    cap: '每段上面印的是它的长度（米）。', letters: ['x'],
+    lp: () => pAdd(pScale(pVar('x'), 2), pConst(40), 1), lr: '2x＋40',
+    rp: () => pConst(100), rr: '100', g: [0, 1],
+    askL: '先把两段一样的 x 米<b>合并</b>，再把知道长度的那一段加上去，写在等号左边。',
+    askR: '整条线段的总长图上印着，写在等号右边。' },
+
+  { fig: 'cmp', lead: '上下两条线段<b>一样长</b>：上面分成 3 段，每段 x 元；下面是整的一条。', lab: ['上面 3 段', '下面那条'],
+    rows: [{ tag: '上面', cells: [['x', 1], ['x', 1], ['x', 1]] }, { tag: '下面', cells: [['72', 0, 1]] }],
+    cap: '两条线段一样长，所以上面 3 段的钱数＝下面那条的钱数。', letters: ['x'],
+    lp: () => pScale(pVar('x'), 3), lr: '3x',
+    rp: () => pConst(72), rr: '72', g: [0, 1],
+    askL: '上面 3 段同样多，每段 x 元，合起来写在等号左边。',
+    askR: '下面那条的总钱数图上印着；两条一样长，所以等号右边写它。' }
+];
+function hFig(it) {
+  if (it.fig === 'bal') {
+    const pan = p => `<div class="pan"><span class="tag">${p.tag}</span>` + p.items.map(b =>
+      `<span class="blk${/[a-z]/.test(b) ? ' v' : ''}">${b}</span>`).join('') + '</div>';
+    return `<div class="bal"><div class="beam"></div><div class="post"></div><div class="foot"></div>`
+      + `<div class="pans">${pan(it.L)}${pan(it.R)}</div><div class="cap">${it.cap}</div></div>`;
+  }
+  const segs = cs => `<div class="segs">` + cs.map(c =>
+    `<i class="${c[1] ? '' : 'k'}${c[2] ? ' wide' : ''}">${c[0]}</i>`).join('') + '</div>';
+  if (it.fig === 'seg') {
+    return `<div class="segbox">${segs(it.cells)}<div class="brace"></div><div class="tot">${it.total}</div>`
+      + `<div class="cap">${it.cap}</div></div>`;
+  }
+  return `<div class="segbox">` + it.rows.map(r =>
+    `<div class="srow"><span class="rl">${r.tag}</span>${segs(r.cells)}</div>`).join('')
+    + `<div class="cap">${it.cap}</div></div>`;
+}
+function buildH() {
+  const it = (P.get('hv') && POOL_H[Number(P.get('hv')) - 1]) || pick(POOL_H), L = it.lp(), R = it.rp();
+  return {
+    view: 'stem', kindLabel: '看图列式',
+    stem: `<span class="kind">四、看图列等量关系式</span><br><span class="ctx">${it.lead}</span>${hFig(it)}`
+      + `<br>${it.lab[0]} ${slotHTML(0, true)} 　＝ 　${it.lab[1]} ${slotHTML(1, true)}`,
+    steps: [
+      { kind: 'expr', slot: 0, expect: L, reveal: it.lr, letters: it.letters, given: !!it.g[0], ask: it.askL },
+      { kind: 'expr', slot: 1, expect: R, reveal: it.rr, letters: it.letters, given: !!it.g[1], ask: it.askR }
+    ],
+    note: '看图先找<b>「什么和什么相等」</b>：天平平衡 → 左盘总质量＝右盘总质量；几段一样长的线段 → 每段长×段数＝总长。等式里<b>不写单位</b>，单位图上已经说明。',
+    answerText: `${it.lr} ＝ ${it.rr}`
+  };
+}
+
+const POOL_D = [
+  ['3x＋4x', 'x', 7], ['6a－2a', 'a', 4], ['n＋n＋n', 'n', 3], ['5m＋3m－2m', 'm', 6],
+  ['4b＋b', 'b', 5], ['9x－x', 'x', 8], ['2.5a＋7.5a', 'a', 10], ['7x＋3x－5x', 'x', 5],
+  ['12t－5t', 't', 7], ['0.6n＋1.4n', 'n', 2]
+];
+function buildD() {
+  const it = pick(POOL_D), expect = pScale(pVar(it[1]), it[2]), ans = pStr(expect);
+  return {
+    view: 'stem', kindLabel: '化简',
+    stem: `<span class="kind">五、化简（合并成一项）</span><br>${it[0]} ＝ ${slotHTML(0, true)}`,
+    steps: [{ kind: 'expr', slot: 0, expect: expect, letters: [it[1]], forbid: clean(it[0]), reveal: ans,
+      ask: `把 ${it[0]} 合并成一项：系数${it[0].indexOf(MI) >= 0 ? '相减' : '相加'}，字母照抄。` }],
+    note: '依据乘法分配律：只有<b>同一个字母</b>的项才能合并，把前面的数相加减、字母照抄；系数是 1 时不写 1（一个字母本身就是一个）。合并到不再带加减号，才算化简完。',
+    answerText: ans
+  };
+}
+
+const POOL_E = [
+  { when: 'a＝7', exprText: '3a＋5', sub: '3×7＋5', p: () => pAdd(pScale(pVar('a'), 3), pConst(5), 1), vals: { a: 7 }, unit: '', needTimes: 1 },
+  { when: 'a＝8、b＝45', exprText: 'ab＋300', sub: '8×45＋300', val: 660, p: () => pConst(660), vals: { a: 8, b: 45 }, unit: '', needTimes: 1 },
+  { when: 'm＝6', exprText: '10m', sub: '10×6', p: () => pScale(pVar('m'), 10), vals: { m: 6 }, unit: '页', needTimes: 1 },
+  { when: 'x＝0.5', exprText: '2x＋1.6', sub: '2×0.5＋1.6', p: () => pAdd(pScale(pVar('x'), 2), pConst(1.6), 1), vals: { x: 0.5 }, unit: '', needTimes: 1 },
+  { when: 'n＝9', exprText: '2n＋1', sub: '2×9＋1', p: () => pAdd(pScale(pVar('n'), 2), pConst(1), 1), vals: { n: 9 }, unit: '根', needTimes: 1 },
+  { when: 'a＝14、b＝6', exprText: '3(a－b)', sub: '3×(14－6)', p: () => pMul(pConst(3), pAdd(pVar('a'), pVar('b'), -1), false).p, vals: { a: 14, b: 6 }, unit: '', needTimes: 1 },
+  { when: 'a＝11', exprText: 'a＋26', sub: '11＋26', p: () => pAdd(pVar('a'), pConst(26), 1), vals: { a: 11 }, unit: '岁', needTimes: 0 }
+];
+function buildE() {
+  const it = pick(POOL_E), P = it.p();
+  let val = it.val != null ? it.val : P.c;
+  if (it.val == null) pKeys(P).forEach(k => { val += P.v[k] * (it.vals[k.replace('²', '')] || 0); });
+  const letters = Object.keys(it.vals);
+  const unit = it.unit ? '（' + it.unit + '）' : '';
+  return {
+    view: 'rows', rowLayout: 'chain', kindLabel: '代入求值',
+    rows: [{ pre: '', lhs: '', eq: false, rhs: it.exprText, seen: true },
+           { pre: '', lhs: '', eq: true, rhs: '', seen: true, rhsSlot: 1 },
+           { pre: '', lhs: '', eq: true, rhs: '', seen: true, rhsSlot: 1 }],
+    stem: `<span class="kind">六、代入求值（先写代入的式子，再算结果）</span><br>当 ${it.when} 时，求 ${it.exprText} 的值。`,
+    steps: [
+      { kind: 'expr', line: 1, col: 'rhs', expect: pConst(val), numsOnly: 1, needTimes: it.needTimes,
+        letters: letters, reveal: it.sub,
+        ask: `把字母换成数写在这一行（${letters.map(k => k + '＝' + it.vals[k]).join('，')}）。注意：原来省略掉的乘号，代入以后要<b>把乘号写回来</b>。` },
+      { kind: 'num', line: 2, col: 'rhs', expect: val, unit: unit, reveal: N(val),
+        ask: '算出得数：有乘除先算乘除，再算加减；有括号先算括号里。' }
+    ],
+    note: '卷面三步：<b>①写原式 ②代入（数字与数字相乘补回乘号）③算出结果</b>。得数是具体数，不再带字母；单位写在括号里（括号已印好）。',
+    answerText: `${it.exprText} ＝ ${it.sub} ＝ ${N(val)}${unit}`,
+    answer: { rows: [{ lhs: it.exprText }, { rhs: it.sub }, { rhs: N(val) + unit }] }
+  };
+}
+
+function opLabel(o) { return (o.sign === '-' ? MI : o.sign === '+' ? PL : o.sign === '×' ? TM : DV) + o.k; }
+function buildF(mode) {
+  let given, ops, x;
+  if (mode === 'add') { const b = pick([1.5, 2.4, 3.6, 7, 12, 26, 35]); const r = Math.round((b + ri(6, 40)) * 10) / 10; x = Rnd(r - b);
+    given = { lhs: 'x' + PL + N(b), rhs: N(r) }; ops = [{ sign: '-', k: N(b), lhs: 'x', rhs: Rnd(x) }]; }
+  else if (mode === 'sub') { const b = pick([4, 6, 15, 2.5, 3.6, 18]); const r = ri(5, 40); x = Rnd(r + b);
+    given = { lhs: 'x' + MI + N(b), rhs: N(r) }; ops = [{ sign: '+', k: N(b), lhs: 'x', rhs: Rnd(x) }]; }
+  else if (mode === 'mul') { const a = pick([4, 5, 6, 7, 8, 12, 2.5]); const xv = ri(3, 18); x = xv;
+    given = { lhs: N(a) + 'x', rhs: N(a * xv) }; ops = [{ sign: '÷', k: N(a), lhs: 'x', rhs: xv }]; }
+  else if (mode === 'div') { const a = pick([3, 4, 6, 8, 12]); const xv = ri(2, 15); x = a * xv;
+    given = { lhs: 'x' + DV + N(a), rhs: N(xv) }; ops = [{ sign: '×', k: N(a), lhs: 'x', rhs: a * xv }]; }
+  else if (mode === 'two') { const a = ri(2, 8), b = ri(2, 15), xv = ri(3, 12); x = xv;
+    given = { lhs: N(a) + 'x' + PL + N(b), rhs: N(a * xv + b) };
+    ops = [{ sign: '-', k: N(b), lhs: N(a) + 'x', rhs: a * xv }, { sign: '÷', k: N(a), lhs: 'x', rhs: xv }]; }
+  else { const a = ri(2, 6), b = ri(2, 12), xv = ri(3, 15); x = xv;
+    given = { lhs: N(a) + '(x' + PL + N(b) + ')', rhs: N(a * (xv + b)) };
+    ops = [{ sign: '÷', k: N(a), lhs: 'x' + PL + N(b), rhs: xv + b }, { sign: '-', k: N(b), lhs: 'x', rhs: xv }]; }
+  /* 行：印好的原方程 + 每步两行（带符号的行、化简后的行） */
+  const rows = [{ pre: '', lhs: given.lhs, eq: true, rhs: given.rhs, seen: true, pendPre: 1 }];
+  const steps = [{ kind: 'fmt', ask: '按卷面规矩，求未知数的第一行开头要写什么？（三个里只有一个不扣分）',
+    opts: optSet([{ t: '解：', ok: 1, why: '求未知数要在第一行开头写「解：」' }, { t: '答：', why: '「答：」是应用题最后写结果的' }, { t: '不用写', why: '不写要扣卷面分' }]) }];
+  let baseL = given.lhs, baseR = given.rhs;
+  ops.forEach((o, i) => {
+    const rOp = rows.length, rRes = rows.length + 1;
+    o.opL = baseL + ' ' + opLabel(o); o.opR = baseR + ' ' + opLabel(o);
+    rows.push({ pre: '', lhs: '', eq: true, rhs: '', seen: false });
+    rows.push({ pre: '', lhs: '', eq: true, rhs: '', seen: false });
+    const inv = { '-': PL + o.k, '+': MI + o.k, '×': DV + o.k, '÷': TM + o.k }[o.sign];
+    steps.push({ kind: 'op', line: rOp, resLine: rRes, op: o, baseL: baseL, baseR: baseR, reveal: opLabel(o),
+      opts: optSet(dedupeOpts([
+        { t: opLabel(o), ok: 1, why: '两边同时' + opLabel(o) + '，左边就剩下 ' + o.lhs },
+        { t: inv, why: '符号（或运算）反了，左边消不掉' },
+        { t: '只给右边' + opLabel(o), why: '等式两边必须<b>同时</b>动，只动一边左右就不一样多了' },
+        { t: '两边都不动，直接写最后一步', why: '卷面上要写出两边同时运算的那一步，跳着写会扣过程分' }
+      ])),
+      ask: i === 0 ? '要让左边只剩下这一块，等号两边应该<b>同时</b>做哪一步？'
+        : '左边还剩一个系数，再让两边<b>同时</b>做哪一步？' });
+    steps.push({ kind: 'lhs', line: rRes, col: 'lhs', reveal: o.lhs,
+      opts: optSet(dedupeOpts([
+        { t: o.lhs, ok: 1, why: o.lhs === 'x' ? 'x 就是它自己，两边的数消掉了' : '先把这一层算出来：' + o.lhs },
+        { t: baseL, why: '这是照抄上一行，没有化简' },
+        { t: given.lhs, why: '这是题目原来的式子' },
+        { t: given.rhs, why: '这是原来等式右边的数，不是这一步算出来的；左边要写含字母的那一部分' },
+        { t: 'x', why: '还不能直接写 x —— ' + (o.lhs === 'x' ? '' : '前面的数还没消掉') + '要一步一步来' }])),
+      ask: '这一行<b>左边</b>算完写什么？（照抄上一行可不算化简）' });
+    steps.push({ kind: 'num', line: rRes, col: 'rhs', expect: o.rhs, expr: o.opR, reveal: N(o.rhs), unit: '',
+      ask: `算出这一行<b>右边</b>：上一行写的是「${o.opR}」，等于多少？` });
+    baseL = o.lhs; baseR = N(o.rhs);
+  });
+  /* 需要把行号告诉渲染：op 步填两格自动标，res 行亮出空格 */
+  rows.forEach((r, i) => { void r; void i; });
+  const xTxt = N(x);
+  const paperRows = ['解：' + given.lhs + ' ＝ ' + given.rhs]
+    .concat(ops.reduce((acc, o) => acc.concat([o.opL + ' ＝ ' + o.opR, o.lhs + ' ＝ ' + N(o.rhs)]), []));
+  return {
+    view: 'rows', kindLabel: '求未知数', rows: rows,
+    stem: `<span class="kind">七、用等式的性质求未知数 x</span><br>等式已经印在卷子第一行了；先想清楚第一行开头要不要写字，再一步一步把 x 求出来。`,
+    steps: steps,
+    note: '只用<b>等式的性质</b>（课本不教移项）：两边同时加/减同一个数，或同时乘/除以同一个不是 0 的数，左右仍然相等。每行<b>等号上下对齐</b>；解出的 x 的值<b>不写单位</b>（设句里已经带单位），最后再检验一次。',
+    answerText: paperRows.join('　'),
+    check: { lhs: given.lhs, rhs: given.rhs, x: xTxt }
+  };
+}
+
+const POOL_G = [
+  { ctx: '摆三角形：摆 1 个要 3 根小棒，后面每多摆 1 个只多用 2 根。', head: '三角形个数/个', row: '小棒根数', first: 3, step: 2, ask: '摆 n 个三角形要（ ）根小棒' },
+  { ctx: '一张长桌坐 6 人，桌子拼起来后每多拼 1 张只多坐 4 人。', head: '桌子张数', row: '可坐人数', first: 6, step: 4, ask: '拼 n 张桌子可坐（ ）人' },
+  { ctx: '摆正方形：摆 1 个要 4 根小棒，连着摆每多 1 个多用 3 根。', head: '正方形个数', row: '小棒根数', first: 4, step: 3, ask: '摆 n 个正方形要（ ）根小棒' },
+  { ctx: '按规律堆易拉罐：堆 1 层要 5 个，每多堆 1 层多用 3 个。', head: '层数', row: '易拉罐个数', first: 5, step: 3, ask: '堆 n 层要（ ）个易拉罐' }
+];
+function buildG() {
+  const it = pick(POOL_G), a = it.first, d = it.step;
+  const expect = pAdd(pScale(pVar('n'), d), pConst(a - d), 1), ans = pStr(expect);
+  return {
+    view: 'table', kindLabel: '找规律',
+    stem: `<span class="kind">八、找规律填表，再用字母表示</span><br><span class="ctx">${it.ctx}</span>`,
+    table: { head: [it.head, '1', '2', '3', '…', 'n'], row: [it.row, N(a), N(a + d), { si: 1 }, '…', { si: 2 }] },
+    tail: it.ask.replace('（ ）', slotHTML(2, true)),
+    steps: [
+      { kind: 'num', slot: 1, expect: a + 2 * d, reveal: N(a + 2 * d),
+        ask: `先把表填上：3 个的时候是多少？每多 1 个就加 ${d}。` },
+      { kind: 'expr', slot: 2, expect: expect, letters: ['n'], reveal: ans,
+        ask: `把规律写成含 n 的式子：固定不变的是 ${a - d}，每多 1 个加 ${d}。` }
+    ],
+    note: '先<b>列表</b>再写式子：分清楚「固定不变的数」和「每多 1 个就增加的量」，式子就是「增加的量×n＋固定不变的数」；写完把 n＝1、2、3 代回去验一遍，对不上就是找错了。',
+    answerText: `3 个 → ${N(a + 2 * d)}；n 个 → ${ans}`
+  };
+}
+
+const UNITS = [
+  { label: '综合（按考卷顺序）', kinds: ['A', 'B', 'C', 'H', 'D', 'E', 'F', 'G'] },
+  { label: '简写·辨析', kinds: ['A'] },
+  { label: '式子表示什么', kinds: ['B'] },
+  { label: '数量关系写式子', kinds: ['C'] },
+  { label: '看图列式', kinds: ['H'] },
+  { label: '化简', kinds: ['D'] },
+  { label: '代入求值', kinds: ['E'] },
+  { label: '求未知数', kinds: ['F'] },
+  { label: '找规律', kinds: ['G'] }
+];
+const F_MODES = ['add', 'sub', 'mul', 'div', 'two', 'paren'];
+function buildKind(k) {
+  if (k === 'A') return buildA();
+  if (k === 'B') return buildB();
+  if (k === 'C') return buildC();
+  if (k === 'H') return buildH();
+  if (k === 'D') return buildD();
+  if (k === 'E') return buildE();
+  if (k === 'F') return buildF((P.get('fm') && F_MODES.indexOf(P.get('fm')) >= 0 ? P.get('fm') : pick(F_MODES)));
+  return buildG();
+}
+
+/* =========================================================================
+ * 状态 / 渲染 / 输入
+ * ========================================================================= */
+const S = { unit: UNITS[0], kidx: 0, q: null, si: 0, buf: '', tries: 0, helps: 0, done: 0, no: 0, t0: 0, lock: 0 };
+const stemEl = document.getElementById('stem');
+const rowsEl = document.getElementById('rows');
+const tblEl = document.getElementById('tbl');
+const hintEl = document.getElementById('hint');
+const noteEl = document.getElementById('note');
+const padEl = document.getElementById('keypad');
+const optsEl = document.getElementById('opts');
+const statEl = document.getElementById('stat');
+const bannerEl = document.getElementById('banner');
+const toastEl = document.getElementById('toast');
+function locked() { return performance.now() < S.lock; }
+function cur() { const q = S.q; return q && q.steps[S.si] ? q.steps[S.si] : null; }
+function cellFor(st) {
+  if (!st) return null;
+  if (st.line != null) return rowsEl.querySelector(`[data-line="${st.line}"][data-col="${st.col}"]`);
+  return document.querySelector(`[data-si="${st.slot}"]`);
+}
+function setText(el, txt) { if (!el) return; const dv = el.querySelector('.dv'); if (dv) dv.textContent = txt; else el.textContent = txt; }
+
+function renderStem() {
+  const q = S.q;
+  stemEl.innerHTML = q.stem;
+  tblEl.innerHTML = '';
+  if (q.view === 'table') {
+    const head = '<tr>' + q.table.head.map(h => `<th>${h}</th>`).join('') + '</tr>';
+    const body = '<tr><th>' + q.table.row[0] + '</th>' + q.table.row.slice(1).map(c =>
+      c && typeof c === 'object' ? `<td>${slotHTML(c.si)}</td>` : `<td>${c}</td>`).join('') + '</tr>';
+    tblEl.innerHTML = `<table class="pat">${head}${body}</table>`
+      + `<div style="font-size:18.5px;line-height:2.3;margin-top:12px">${q.tail}</div>`;
+  }
+  (q.filled || []).forEach(f => {
+    const el = f.slot != null ? document.querySelector(`[data-si="${f.slot}"]`) : null;
+    if (el) { setText(el, f.txt); el.classList.add('done'); }
+  });
+}
+function renderRows() {
+  const q = S.q;
+  rowsEl.innerHTML = '';
+  rowsEl.style.display = q.view === 'rows' ? 'grid' : 'none';
+  if (q.view !== 'rows') return;
+  const chain = q.rowLayout === 'chain';
+  rowsEl.style.gridTemplateColumns = chain ? '34px max-content' : '62px auto 30px auto';
+  if (chain) q.rows.forEach((ln, i) => {
+    const eq = mk('r-eq'), body = mk('r-rhs');
+    if (ln.eq) eq.textContent = '＝';
+    if (ln.rhsText) body.textContent = ln.rhsText;
+    else if (ln.rhs) body.textContent = ln.rhs;
+    if (ln.seen && ln.rhsSlot) body.innerHTML = `<span class="slot wide" data-line="${i}" data-col="rhs"><span class="dv"></span></span>`;
+    rowsEl.appendChild(eq); rowsEl.appendChild(body);
+  });
+  function mk(cls) { const d = document.createElement('div'); d.className = 'cell ' + cls; return d; }
+  if (chain) return;
+  q.rows.forEach((ln, i) => {
+    const mk = cls => { const d = document.createElement('div'); d.className = 'cell ' + cls; if (!ln.seen) d.classList.add('r-hide'); d.dataset.line = i; return d; };
+    const pre = mk('r-pre'), lhs = mk('r-lhs'), eq = mk('r-eq'), rhs = mk('r-rhs');
+    if (ln.pre) setText(pre, ln.pre);
+    if (ln.lhs) setText(lhs, ln.lhs, 'auto'), lhs.classList.add('auto');
+    if (ln.rhs) setText(rhs, ln.rhs);
+    if (ln.eq) eq.textContent = '＝'; else eq.textContent = '';
+    if (ln.seen && ln.pendPre) pre.innerHTML = `<span class="slot" data-line="${i}" data-col="pre"><span class="dv"></span></span>`;
+    if (ln.seen && ln.pendLhs) lhs.innerHTML = `<span class="slot wide" data-line="${i}" data-col="lhs"><span class="dv"></span></span>`;
+    if (ln.seen && ln.rhsSlot) rhs.innerHTML = `<span class="slot wide" data-line="${i}" data-col="rhs"><span class="dv"></span></span>`;
+    if (ln.seen && ln.pendRhs) rhs.innerHTML = `<span class="slot wide" data-line="${i}" data-col="rhs"><span class="dv"></span></span>`;
+    if (ln.seen && ln.rhsText) setText(rhs, ln.rhsText);
+    rowsEl.appendChild(pre); rowsEl.appendChild(lhs); rowsEl.appendChild(eq); rowsEl.appendChild(rhs);
+  });
+}
+function render() {
+  renderStem();
+  renderRows();
+  noteEl.innerHTML = S.q.note;
+  bannerEl.classList.remove('show');
+  updateHint();
+  drawPad();
+  updateStat();
+}
+function refresh() { renderStem(); renderRows(); highlightCur(); updateHint(); drawPad(); updateStat(); }
+function highlightCur() {
+  const st = cur();
+  document.querySelectorAll('.slot.cur').forEach(e => e.classList.remove('cur'));
+  const el = cellFor(st);
+  if (el) el.classList.add('cur');
+}
+function updateHint() {
+  const st = cur();
+  [...document.querySelectorAll('.slot.cur')].forEach(e => e.classList.remove('cur'));
+  if (!st) { hintEl.innerHTML = '<b>✓ 这一题的卷面写完了。</b>把自己写的这几行从头念一遍，再按「换一题」。'; return; }
+  const tag = { choice: '点一个选项（卷面填序号）', op: '选一个运算 · 等号左右会一起填上', lhs: '这一步选左边怎么写',
+    num: '这一步要自己算：用数字键，算完按 ✔', expr: '这一步要自己写：用键拼式子，拼完按 ✔', fmt: '第一行开头写什么？点一个' }[st.kind];
+  hintEl.innerHTML = `<div class="tag">第 ${S.si + 1} / ${S.q.steps.length} 步</div>${tag}<br>${st.ask || ''}`
+    + (st.kind === 'expr' || st.kind === 'num' ? `<div class="buf">${S.buf || '（还没输入）'}</div>` : '');
+  const el = cellFor(st);
+  if (el) el.classList.add('cur');
+}
+function updateStat() {
+  const secs = S.demo ? 0 : Math.floor((performance.now() - S.t0) / 1000), q = S.q;
+  statEl.innerHTML = `<span>⏱ ${S.demo ? '演示' : Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0')}</span>`
+    + `<span>第 ${S.no} 题</span>` + (q ? `<span>步 ${Math.min(S.si + 1, q.steps.length)}/${q.steps.length}</span>` : '')
+    + `<span>✋ 试错 ${S.tries}</span><span>💡 求助 ${S.helps}</span><span>✅ 完成 ${S.done}</span>`;
+}
+function toast(t) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toastEl._h); toastEl._h = setTimeout(() => toastEl.classList.remove('show'), 2000); }
+function warn(msg) {
+  S.tries++;
+  const el = cellFor(cur());
+  if (el) { el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 330); }
+  hintEl.innerHTML = `<div class="warn">⚠ ${msg}</div><div class="buf">${S.buf || ''}</div>`;
+  toast(msg.replace(/<\/?b>/g, ''));
+  updateStat();
+}
+
+/* ---------- 输入面板 ---------- */
+function drawPad() {
+  const st = cur();
+  optsEl.innerHTML = ''; padEl.innerHTML = '';
+  const hasOpts = !!(st && st.opts), hasPad = !!(st && !st.opts);
+  optsEl.style.display = hasOpts ? '' : 'none';
+  padEl.style.display = hasPad ? '' : 'none';
+  if (!st) return;
+  if (st.kind === 'choice' || st.kind === 'op' || st.kind === 'lhs' || st.kind === 'fmt') {
+    st.opts.forEach((o, i) => {
+      const b = document.createElement('button');
+      b.innerHTML = `${o.lab}．${o.t}`;
+      b.onclick = () => choose(i);
+      optsEl.appendChild(b);
+    });
+    return;
+  }
+  if (st.kind === 'num') { padKeys(['7', '8', '9', '⌫', '4', '5', '6', '.', '1', '2', '3', '💡', '0', '', '↺', '✔']); return; }
+  const L = (st.letters && st.letters.length ? st.letters : ['x']).slice(0, 3);
+  while (L.length < 3) L.push('');
+  padKeys(L.concat(['⌫', PL, MI, TM, DV, '(', ')', st.sq ? '²' : '', '.']).concat(['7', '8', '9', '↺', '4', '5', '6', '✔', '1', '2', '3', '💡', '0']));
+}
+function padKeys(keys) {
+  keys.forEach(t => {
+    const b = document.createElement('button');
+    b.textContent = t;
+    if (t === '') b.className = 'empty';
+    else if (/^[0-9]$/.test(t) === false) b.className = 'fn';
+    b.onclick = () => act(t);
+    padEl.appendChild(b);
+  });
+}
+function act(t) {
+  const st = cur();
+  if (!st) return;
+  if (t === '💡') return reveal();
+  if (t === '↺') { S.buf = ''; updateHint(); return; }
+  if (t === '⌫') { S.buf = S.buf.slice(0, -1); updateHint(); return; }
+  if (t === '✔') return commit();
+  if (locked()) return;
+  if (st.kind === 'num' && !/^[0-9.]$/.test(t)) return;
+  S.buf += t;
+  updateHint();
+}
+function fillCell(st, txt) {
+  const q = S.q;
+  if (st.line != null) {
+    const ln = q.rows[st.line];
+    ln.seen = true;
+    if (st.col === 'pre') { ln.pre = txt; delete ln.pendPre; }
+    else if (st.col === 'lhs') { ln.lhs = txt; delete ln.pendLhs; }
+    else { ln.rhsText = txt; delete ln.rhsSlot; }
+    q.filled = q.filled || [];
+    q.filled.push({ rowFix: st.line, col: st.col, txt: txt });
+  } else {
+    q.filled = q.filled || [];
+    q.filled.push({ slot: st.slot, txt: txt });
+  }
+}
+function commit() {
+  const st = cur(); if (!st) return;
+  if (st.kind !== 'num' && st.kind !== 'expr') return;
+  if (S.buf === '') { toast('先用右边的键把这一格写出来'); return; }
+  const typed = S.buf;
+  if (st.kind === 'num') {
+    const bad = canonBad(typed), v = Number(typed);
+    if (bad || !(Math.abs(v - st.expect) < 1e-9)) {
+      S.buf = ''; warn(bad ? '卷面上不这么写：' + bad : (st.expr ? '「' + st.expr + '」算错了，回到上一行重算' : '这个数不对，回到上一行再看一遍')); return;
+    }
+    S.buf = ''; fillCell(st, typed + (st.unit || '')); advance(); return;
+  }
+  if (st.forbid && clean(typed) === st.forbid) { S.buf = ''; warn('这就是题目原来的式子 —— 这一步要写成化简以后的样子'); return; }
+  const got = parseExpr(typed);
+  if (got.err) { S.buf = ''; warn(ERRMSG[got.err] || '再检查一遍这个式子'); return; }
+  if (st.numsOnly) {
+    if (pKeys(got.p).length) { S.buf = ''; warn('代入以后式子里<b>不该再有字母</b>：把字母换成题目给的数'); return; }
+    if (st.needTimes && clean(typed).indexOf(TM) < 0) { S.buf = ''; warn('这一步要把乘号写回来，像 ' + st.reveal + ' 这样'); return; }
+    if (Math.abs(got.p.c - st.expect.c) > 1e-9) { S.buf = ''; warn('这一行算出来的数和题目对不上：检查字母有没有换成对的数、乘号有没有漏'); return; }
+    S.buf = ''; fillCell(st, typed + (st.unit || '')); advance(); return;
+  }
+  if (!pEq(got.p, st.expect)) { S.buf = ''; warn('式子不对：再想想数量关系（「比…多」用加、「…的几倍」用乘）'); return; }
+  S.buf = ''; fillCell(st, typed); advance();
+}
+function canonBad(t) {
+  if (t.length > 1 && t.charAt(0) === '0' && t.charAt(1) !== '.') return '开头不用写 0，写成 ' + Number(t) + ' 就行';
+  if (t.charAt(t.length - 1) === '.') return '末尾那个点不用写，' + t.slice(0, -1) + ' 就够了';
+  if ((t.match(/\./g) || []).length > 1) return '一个小数里只能有一个小数点';
+  if (t.indexOf('.') >= 0 && t.length - t.indexOf('.') - 1 > 2) return '小数点后不用写三位，这一单元最多两位';
+  return null;
+}
+function choose(i) {
+  const st = cur(); if (!st) return;
+  if (st.kind === 'num' || st.kind === 'expr' || locked()) return;
+  const o = st.opts[i]; if (!o) return;
+  if (!o.ok) {
+    S.tries++;
+    const b = optsEl.children[i];
+    if (b) { b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 340); }
+    toast('「' + o.lab + '．' + o.t + '」' + (st.kind === 'op' ? '这样两边就不一样多了' : '不对') + '，再想想');
+    updateHint(); updateStat(); return;
+  }
+  const q = S.q;
+  if (o.why) toast('✓ ' + o.why.replace(/<\/?b>/g, ''));
+  if (st.kind === 'fmt') { fillCell({ line: 0, col: 'pre' }, '解：'); q.rows[0].pre = '解：'; q.rows[0].pendPre = 0; }
+  else if (st.kind === 'op') {
+    const ln = q.rows[st.line], nxt = q.rows[st.resLine];
+    ln.seen = true; ln.lhs = st.baseL + ' ' + o.t; ln.rhs = st.baseR + ' ' + o.t; ln.auto = 1;
+    nxt.seen = true; nxt.pendLhs = 1; nxt.rhsSlot = 1;
+  } else if (st.kind === 'lhs') fillCell(st, o.t);
+  else fillCell(st, o.lab);
+  advance();
+}
+function advance() {
+  S.si++;
+  S.lock = performance.now() + 300;
+  if (S.si >= S.q.steps.length) { refresh(); finish(); } else refresh();
+}
+function finish() {
+  const q = S.q;
+  S.done++;
+  bannerEl.classList.add('show');
+  let html = '✓ 卷面合格：' + (q.answerText || (q.steps[0] && q.steps[0].reveal) || '');
+  html += q.view !== 'rows' ? '' : '';
+  html += S.tries ? `　<span style="color:#b45309">（试错 ${S.tries} 次）</span>` : '　（一次没错）';
+  if (q.check) {
+    const l = substX(q.check.lhs, q.check.x);
+    html += `<div class="chain">检验：方程左边 ＝ ${l} ＝ ${q.check.rhs} ＝ 方程右边　<span style="color:#059669">所以，x＝${q.check.x} 是方程的解</span></div>`;
+  }
+  if (q.review) html += '<div class="chain">' + q.review + '</div>';
+  bannerEl.innerHTML = html;
+  toast('✓ 写对了，和卷面一样');
+  updateHint(); drawPad(); updateStat();
+}
+function reveal() {
+  const st = cur(); if (!st) return;
+  S.helps++;
+  if (st.kind === 'num' || st.kind === 'expr') {
+    S.buf = String(st.reveal);
+    hintEl.innerHTML = `<div class="warn">💡 这一格卷面上写：${st.reveal}${st.unit || ''}</div>已经替你放进输入框了 —— 看一眼再按 ✔。`;
+  } else {
+    const ok = st.opts.filter(o => o.ok)[0];
+    hintEl.innerHTML = `<div class="warn">💡 正确的是 ${ok.lab}．${ok.t}</div>${st.ask || ''}<div class="hint">自己点上去，这一步才算你做的。</div>`;
+  }
+  updateStat();
+}
+function showAll() {
+  const q = S.q; if (!q) return;
+  q.steps.forEach((st, i) => {
+    if (i < S.si) return;
+    if (st.kind === 'fmt') fillCell({ line: 0, col: 'pre' }, '解：');
+    else if (st.kind === 'op') {
+      const ln = q.rows[st.line], nxt = q.rows[st.resLine];
+      ln.seen = true; ln.lhs = st.baseL + ' ' + st.reveal; ln.rhs = st.baseR + ' ' + st.reveal;
+      nxt.seen = true; fillCell({ line: st.resLine, col: 'lhs' }, nxt.lhsAns || q.steps[i + 1].reveal);
+      fillCell({ line: st.resLine, col: 'rhs' }, String(q.steps[i + 2].reveal));
+    } else if (st.kind === 'lhs' || st.kind === 'num' || st.kind === 'expr') fillCell(st, String(st.reveal) + (st.unit || ''));
+    else fillCell(st, st.reveal);
+  });
+  S.si = q.steps.length;
+  S.buf = '';
+  refresh();
+  bannerEl.classList.add('show');
+  bannerEl.innerHTML = '📖 这是这道题的完整卷面（虚线格里的内容是你自己要写的，蓝色是系统替你写的）：<br>' + (q.answerText || '');
+  toast('整题卷面已写好，照着念一遍每一步');
+  updateHint(); drawPad(); updateStat();
+}
+function newQuestion() {
+  const ks = S.unit.kinds, k = ks[S.kidx % ks.length]; S.kidx++;
+  let q, guard = 0;
+  do { q = buildKind(k); guard++; } while ((!q || !q.steps || !q.steps.length) && guard < 60);
+  S.q = q; S.si = 0; S.buf = ''; S.tries = 0; S.helps = 0; S.lock = 0; S.t0 = performance.now(); S.no++;
+  render();
+}
+
+/* ---------- 点空格 / 键盘 ---------- */
+stemEl.addEventListener('click', e => {
+  const el = e.target.closest('.slot'); if (!el) return;
+  const st = cur();
+  if (st && st.slot != null && el.dataset.si === String(st.slot)) {
+    toast(st.kind === 'expr' ? '用右边的键把式子拼出来' : st.kind === 'num' ? '用右边的数字键填数' : '点右边一个选项');
+    if (st.kind === 'choice' || st.kind === 'lhs' || st.kind === 'op' || st.kind === 'fmt') {
+      const b = optsEl.children[0]; if (b) b.focus();
+    }
+  } else toast('按顺序来，先写亮着的那一格');
+});
+rowsEl.addEventListener('click', e => {
+  const el = e.target.closest('.slot'); if (!el) { toast('这一格卷子已经印好了，先写亮着的那一格'); return; }
+  const st = cur();
+  if (st && st.line === Number(el.dataset.line) && st.col === el.dataset.col) toast('用右边的键填这一格');
+  else toast('按顺序来，先写亮着的那一格');
+});
+window.addEventListener('keydown', e => {
+  const st = cur();
+  if (!st) { if (e.key === 'Enter') newQuestion(); return; }
+  if (e.key === 'Enter') { commit(); return; }
+  if (e.key === 'Backspace') { S.buf = S.buf.slice(0, -1); updateHint(); return; }
+  if (e.key === 'h' || e.key === 'H') { reveal(); return; }
+  if (e.key === 'Escape') { newQuestion(); return; }
+  if (st.kind === 'choice' || st.kind === 'op' || st.kind === 'lhs' || st.kind === 'fmt') { const n = Number(e.key); if (n >= 1 && n <= 4) choose(n - 1); return; }
+  let ch = e.key;
+  if (ch === '+') ch = PL; else if (ch === '-') ch = MI; else if (ch === '*') ch = TM; else if (ch === '/') ch = DV;
+  if (st.kind === 'num') { if (/^[0-9.]$/.test(ch)) { S.buf += ch; updateHint(); } return; }
+  if (/^[0-9.]$/.test(ch) || /^[a-zA-Z]$/.test(ch) || [PL, MI, TM, DV, '(', ')', '²'].indexOf(ch) >= 0) { S.buf += ch; updateHint(); }
+});
+
+/* ---------- 单元条 ---------- */
+const unitsBar = document.getElementById('units');
+UNITS.forEach((u, i) => {
+  const b = document.createElement('button');
+  b.textContent = u.label;
+  if (i === 0) b.className = 'sel';
+  b.onclick = () => { unitsBar.querySelectorAll('button').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); S.unit = u; S.kidx = 0; newQuestion(); };
+  unitsBar.appendChild(b);
+});
+document.getElementById('btn-new').onclick = newQuestion;
+document.getElementById('btn-check').onclick = showAll;
+
+/* ---------- 演示模式：?auto=1&step=1100&delay=1500，自己一步一步把题做完（录 GIF 用） ---------- */
+let DEMO_STEP = 1100;
+function demoPress(txt) {
+  const b = [...padEl.children].find(x => x.textContent === txt);
+  if (b) { b.classList.add('press'); setTimeout(() => b.classList.remove('press'), Math.min(500, DEMO_STEP * 0.45)); }
+}
+function demoOpt(i) {
+  const b = optsEl.children[i];
+  if (b) { b.classList.add('press'); setTimeout(() => b.classList.remove('press'), Math.min(600, DEMO_STEP * 0.55)); }
+}
+function demoStep() {
+  const st = cur();
+  if (!st) {                                     // 这一题写完了：停一下，换下一题接着演
+    setTimeout(() => { newQuestion(); setTimeout(demoStep, DEMO_STEP); }, 2200);
+    return;
+  }
+  S.lock = 0;
+  if (st.opts) {
+    const ok = st.opts.findIndex(o => o.ok);
+    setTimeout(() => { demoOpt(ok); choose(ok); setTimeout(demoStep, DEMO_STEP); }, Math.min(700, DEMO_STEP * 0.6));
+    return;
+  }
+  const txt = String(st.reveal).replace(/（.*/, '');
+  let i = 0;
+  const typeNext = () => {
+    if (i < txt.length) { const ch = txt[i++]; demoPress(ch); act(ch); setTimeout(typeNext, 300); return; }
+    setTimeout(() => { demoPress('✔'); act('✔'); setTimeout(demoStep, DEMO_STEP); }, 450);
+  };
+  typeNext();
+}
+
+/* ---------- 逐帧演示（录 GIF 用）：?shots=1&at=5 立刻做到第 5 个动作，不动画、不等计时器 ---------- */
+function demoSeq(q) {                       // 把一道题拆成一串「按键 / 点选项」动作
+  const out = [];
+  q.steps.forEach(st => {
+    if (st.opts) { out.push({ opt: st.opts.findIndex(o => o.ok) }); return; }
+    String(st.reveal).replace(/（.*/, '').split('').forEach(ch => out.push({ key: ch }));
+    out.push({ key: '✔' });
+  });
+  return out;
+}
+function demoRunTo(at) {                     // 第 at 帧 = 前 at 个动作已完成，再把「下一个要按的键」点亮
+  const seq = demoSeq(S.q);
+  for (let i = 0; i < at && i < seq.length; i++) {
+    const a = seq[i];
+    S.lock = 0;
+    if (a.opt != null) { choose(a.opt); continue; }
+    act(a.key);
+  }
+  const next = seq[at];
+  if (next) {
+    const el = next.opt != null ? optsEl.children[next.opt]
+      : [...padEl.children].find(x => x.textContent === next.key);
+    if (el) el.classList.add('press');
+  }
+}
+
+/* ---------- 调试参数：?seed=3&unit=6&fill=12&hv=4（看图列式第几种图）&fm=two（求未知数哪种）
+              &shots=1&at=N（录 GIF 用：定格到第 N 帧，不动画） ---------- */
+const P = new URLSearchParams(location.search);
+if (P.get('seed')) { let x = Number(P.get('seed')) | 0 || 1; Math.random = () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }; }
+function autoFill(n) {
+  for (let i = 0; i < n && cur(); i++) {
+    const st = cur(); S.lock = 0;
+    if (st.kind === "num") { S.buf = N(st.expect); commit(); }
+    else if (st.kind === 'expr') { S.buf = String(st.reveal).replace(/（.*/, ''); commit(); }
+    else { S.lock = 0; choose(st.opts.findIndex(o => o.ok)); if (!cur() || cur() === st) break; }
+  }
+}
+if (!globalThis.__noauto) {
+  newQuestion();
+  if (P.get('unit')) { const i = Number(P.get('unit')); if (UNITS[i]) { unitsBar.children[i].click(); } S.no = 1; }
+  if (P.get('fill')) autoFill(Number(P.get('fill')));
+  if (P.get('auto')) {
+    S.demo = 1; DEMO_STEP = Number(P.get('step') || 1100);
+    updateStat();
+    setTimeout(demoStep, Number(P.get('delay') || 1500));
+  }
+  if (P.get('shots')) { S.demo = 1; updateStat(); demoRunTo(Number(P.get('at') || 0)); }
+  setInterval(updateStat, 1000);
+}
+if (globalThis.__export) globalThis.__export({ S, cur, choose, commit, act, reveal, showAll, newQuestion, autoFill, parseExpr, pStr, pEq, buildKind, UNITS, substX, clean, N, ri, pick, ERRMSG, demoSeq });
+</script>
+</body>
+</html>
